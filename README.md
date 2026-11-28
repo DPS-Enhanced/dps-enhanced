@@ -15,7 +15,8 @@ resource. **The resources themselves each live in their own repository.**
 | [**dps_welcome**](https://github.com/DPS-Enhanced/dps_welcome) | Loading screen with video or pictures, and a spawn screen with a camera over each spawn point | Tested in game |
 | [**dps_police**](https://github.com/DPS-Enhanced/dps_police) | Police for every law enforcement job: duty, cuffs, evidence, fines, impound, jail | Starts clean |
 | [**dps_medical**](https://github.com/DPS-Enhanced/dps_medical) | Health, injuries, bleeding, last stand and death | Starts clean |
-| [**dps_voice**](https://github.com/DPS-Enhanced/dps_voice) | Voice chat on the new Enhanced voice system: talking distance, radio, phone calls | Starts clean |
+| [**dps_comms**](https://github.com/DPS-Enhanced/dps_comms) | Voice chat on the new Enhanced voice system: talking distance, radio, phone calls | Starts clean |
+| [**dps_core**](https://github.com/DPS-Enhanced/dps_core) | One set of calls for dispatch, vehicle keys, items and fuel, so a resource never names the script underneath | Starts clean |
 | [**dps_jobs**](https://github.com/DPS-Enhanced/dps_jobs) | The DPS job list: police, medical, fire and justice, with ranks and pay | Starts clean |
 | [**dps_lib**](https://github.com/DPS-Enhanced/dps_lib) | The DPS look and a few helpers the other resources share | Starts clean |
 
