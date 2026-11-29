@@ -2,7 +2,7 @@
 
 From the planner, for the code agent. Written 29 Nov 2026. Updated the same day with the agent's audit.
 
-**Status: proposal.** The owner has said yes to the approach. The look itself is being worked out between the owner and the planner in rounds. Nothing in a round is built until the owner says "lock it" and it is written here as LOCKED. Everything marked OPEN is not yet decided.
+**Status: rounds 1 to 4 are LOCKED by the owner on 29 Nov.** That covers the direction sentence, the signature shape, day and night, the orange outline, the ten ox_lib prompts and the one-way rules. Those can be built. The owner has said yes to the approach. The look itself is being worked out between the owner and the planner in rounds. Nothing in a round is built until the owner says "lock it" and it is written here as LOCKED. Everything marked OPEN is not yet decided.
 
 ---
 
@@ -45,7 +45,7 @@ Their method, in plain terms:
 
 ## 3. The direction
 
-**OPEN: the owner writes the final sentence.** The planner's draft:
+**LOCKED.**
 
 > If the world can show it, don't draw it.
 
@@ -81,9 +81,9 @@ These are the tokens in `dps_lib/web/dps.css`.
 | `--dps-success` | `#4ec9b0` | Good |
 | `--dps-error` | `#ff5a5a` | Bad |
 
-### Day (new, proposed, OPEN)
+### Day (new, LOCKED)
 
-The same roles with the surfaces flipped. Values are a starting point. Check contrast before settling them.
+The owner wants both day and night. The same roles with the surfaces flipped. These values are what he saw and approved. Check contrast, and bring any value that fails back to the owner before changing it.
 
 | Role | Proposed value |
 |---|---|
@@ -104,7 +104,7 @@ The same roles with the surfaces flipped. Values are a starting point. Check con
 
 ### The orange outline
 
-`dps.css` puts a 2px orange outline on every panel, and the ox_lib style file does the same. The agent's audit calls it too loud. The planner agrees. **Proposed: remove it everywhere.** Orange is kept for rule 1. OPEN until the owner says so.
+`dps.css` puts a 2px orange outline on every panel, and the ox_lib style file does the same. The agent's audit calls it too loud. The planner agrees. **LOCKED: remove it everywhere.** That means `dps.css` and the ox_lib style file. Orange is kept for rule 1.
 
 ## 6. Type
 
@@ -120,7 +120,17 @@ Not measured yet. It needs a frame count in game with the effects on and off.
 
 ## 8. The signature shape
 
-**OPEN: round 1. The owner picks one.** The planner drew four on the DPS colours for him to choose by eye.
+**LOCKED: D, Pill.**
+
+What it means in the kit:
+
+- Rows and buttons are fully rounded at both ends.
+- A panel has a large corner, 22px.
+- A panel's title sits in a pill chip on the row colour, not on a bar.
+- Tags and key hints are small pills.
+- Nothing has a square corner. Nothing has an outline.
+
+The owner saw these on the DPS Look page and approved them. The other three options are kept below for the record only.
 
 | Option | What it is |
 |---|---|
@@ -140,6 +150,142 @@ Once picked, it is built once as a kit part. It appears on every panel and nowhe
 | Screens | MDT, medical chart, fingerprint, garage, shop | Inside the phone, the tablet or a placed computer |
 
 Prompts come first. A player sees a notification hundreds of times a night and opens the MDT a few times.
+
+## 9a. The ten prompts and the one-way rules. LOCKED 29 Nov.
+
+The planner read all 23 Qbox scripts. 17 have no screen of their own and take everything from ox_lib. So these ten prompts, done once, bring most of the city into the look.
+
+### The ten prompts
+
+All use the tokens in section 5 and the pill shape in section 8. Day and night both.
+
+| Prompt | Look |
+|---|---|
+| Notification | A pill. A small dot on the left: green for good, red for bad, quiet text colour for plain. Title in bold, detail in quiet text. Top right by default. |
+| Key hint | A pill. The key sits in a smaller pill on the row colour, then the label. |
+| Progress bar | A 22px-corner panel with a label and a pill track. The fill is the text colour. Never orange. |
+| Progress circle | A round panel with a ring. The ring fill is the text colour. Number in the middle. |
+| Menu panel | A 22px-corner panel. Title in a pill chip. Each option is a pill row, with its state in quiet text on the right. |
+| Input box | The same panel. Field is a pill with a 1.5px line border. Two pill buttons: Cancel on the row colour, confirm in orange. |
+| Confirm box | The same panel. One line of text. The same two buttons. |
+| Skill check | A round panel with a ring. The zone to hit is orange, because it is the thing to press. The key sits in a pill in the middle. |
+| Radial | A round panel in wedges. The wedge under the pointer takes the row colour. Close sits in the middle. |
+| Target eye | A dot that opens to a ring. Options are plain white words with no shape behind them. This is the one the owner used in game and approved. No pills here. Pills are for prompts that sit still. The target sits over whatever the player is looking at, so it carries the least. |
+
+One orange thing per prompt, at most. A progress fill is not an action, so it is not orange.
+
+### One way to do each thing
+
+The scripts look alike but each asks the player differently. 15 Qbox scripts float key text in the air to use a world object. Seven use bars and five use circles with no rule. Twelve use one kind of list menu and four use the other. This is what makes the city feel disconnected, more than colour does.
+
+| The player wants to | Always use |
+|---|---|
+| Touch something in the world | Target eye. Never floating key text. |
+| Do something to themselves or their car | Radial |
+| Pick from a list | Menu panel (`lib.registerContext`) |
+| Pick while watching it change, like paint or clothes | Side list (`lib.registerMenu`). Only here. |
+| Wait under 3 seconds | Progress circle |
+| Wait longer | Progress bar. It can be cancelled, unless cancelling would be a cheat, like being cuffed or being revived. |
+| Type something | Input box |
+| Do something that cannot be undone | Confirm box |
+| Be told something | Notification. Top right by default. A player may move theirs. |
+| Know a key they can hold right now | Key hint. Never for a world object. |
+
+### How to apply the rules
+
+- A rule change alters how a script plays. So it is one script per pull request, and the owner tries it in game.
+- Start with the scripts that are already DPS: dps_police, then dps_medical.
+- A Qbox script gets the rules when it is ported, not before. Do not sweep all 15 at once.
+
+### What still has its own screen
+
+Rebuilt from the kit, in this order, most seen first: target eye, HUD, police, ID card, scoreboard, store safe, lap races, welcome, phone and tablet.
+
+The inventory is not on the list. It is React, the kit is Vue, and the owner already loves it. It takes the shared colours and nothing more.
+
+## 9b. After the agent's review, 29 Nov
+
+The agent reviewed 9a and was right on most of it. The planner wrote 9a without knowing the owner had already tried a quiet target in game.
+
+**Settled, and already changed above**
+
+- The target eye is plain words. No pills.
+- A long wait can be cancelled unless that would be a cheat.
+- Notifications default to top right. A player may move theirs.
+- The inventory keeps its own build.
+- The "YOU ARE DOWN" box in medical becomes key hints.
+
+**OPEN: the owner decides**
+
+1. **Our own build of the ox_lib screens.** The planner called the settings route "the lighter way" and asked it to carry all ten prompts. It cannot. It changes colour, corner size and font. It cannot change layout, sizes or positions, and it cannot split the one colour that ox_lib uses for the progress fill, the confirm button and the skill check zone. The layouts in 9a need our own build of ox_lib's web folder. That is a fork to keep.
+
+   The planner's pick: yes, in two steps. The settings route now, so the city matches in colour, corners and font this week. Our own build after, and only of the web folder. The Lua stays stock so updates merge cleanly.
+
+   Two things to check before the fork starts. How often does the web folder change, compared with the Lua? And which ox_lib is upstream now? On 27 Nov the planner saw the CommunityOx copy marked archived as of 28 April 2026. If updates still come almost daily, they come from somewhere else, and the fork should track that.
+
+2. **Prompts in night colours always.** Day and night follow the game clock, so a cream prompt would not show on a dark street at night. It would still glare in a dark garage or a tunnel at noon. The planner's pick: prompts drawn over the world are always in night colours. Day colours are for inside devices only. That also means less to build.
+
+**Known gap**
+
+The menu panel (`lib.registerContext`) is mouse only today. Rule 4 wants keyboard and gamepad on everything. That can only be fixed in our own build. Until then the menu panel is the one exception to rule 4.
+
+## 9c. The look, version 1. LOCKED 29 Nov.
+
+**This replaces the table of ten prompts in 9a.** The one-way rules in 9a still stand. So does everything in 9b.
+
+The owner saw 9a built and called it boring. He was right. 9a was ten boxes painted the same colour. The agent then built a second look in the ox_lib preview from the seven traits below. The owner approved it as version 1.
+
+### The goal is synergy
+
+Every prompt is a sibling of every other prompt. A method was studied from one outside reference. No look was taken from it.
+
+### The vibe
+
+Del Perro at dusk. A beach town. Warm, round, unhurried. Lit windows, a low sun, haze over the water.
+
+### The seven family traits
+
+Every prompt carries all seven.
+
+1. **Round.** Circles and pills only. Nothing has a corner.
+2. **Warm light.** Cream `#f2ead9`, never pure white.
+3. **The sun.** A small circle filled orange into pink. It is the DPS mark and it shows in every prompt.
+4. **One voice.** Titles in Unbounded, 600 and 800. Body in Roboto. Sentence case. Fonts ship inside the resource.
+5. **Haze.** Things sit lightly on the world. Dusk navy at about 60 percent, fading at the edges. No hard solid boxes.
+6. **Lit, not tinted.** The thing in focus lights up solid cream with navy text. Everything else stays in the haze.
+7. **Tide.** Things drift in and settle, about 600ms, ease out. No snap, no bounce.
+
+Solid orange `#ff7a45` keeps one job: "press this". One per prompt. The sun is the brand. Orange is the action.
+
+### How each prompt wears them
+
+| Prompt | Version 1 |
+|---|---|
+| Notification | A strip of haze from the right screen edge, fading out on its left. The sun at its right end with a navy glyph. Title in Unbounded, detail in Roboto. |
+| Key hint | No box. The key in a small cream circle. The label in cream with a soft shadow. Several in one row, split by a dot. A title line can sit above them. |
+| Progress bar | A horizon. One thin line. A small sun rides the front of the fill. Label above, percent at the right. |
+| Progress circle | The sun as a ring that fills. |
+| Menu panel and side list | A rounded pane of haze. Title in Unbounded. Rows have no background. The row in focus lights up cream and shows its action as one orange pill with a verb. |
+| Input and confirm | The same pane. Fields are pills of faint cream. Cancel is plain text. Confirm is the one orange pill. |
+| Skill check | A thin cream ring. The zone is orange. The key in the same cream circle. |
+| Radial | A disc of haze. A sunset ring around the centre. The wedge under the pointer lights up. |
+| Target eye | Plain words. Unchanged. |
+
+### The family test
+
+For each prompt, tick the seven traits. A prompt missing two or more is not finished. Then put all of them on screen together. If one looks like a guest, fix that one.
+
+### Fixes owed on version 1
+
+1. The sun reads as red, so good news and bad news look alike. Warm it: start from a golden orange so it reads as a sunset. Keep bad news clearly red.
+2. The dot beside the menu title reads like a recording light. Make it a real small sun or remove it.
+3. Notifications sit on top of the game's own cash and job text in the top right. In game, either hide that native text or start the stack below it.
+4. A pane that holds reading text, like the menu, wants slightly stronger haze than a strip does. Try 68 percent.
+5. The lit wedge on the radial has not been shown yet.
+
+### Still to come
+
+Version 1 has been seen in the preview only. It is proven when the owner has used it in game.
 
 ## 10. Devices
 
@@ -235,14 +381,16 @@ The owner and the planner settle one thing per round. The planner draws options,
 
 | Round | What | State |
 |---|---|---|
-| 1 | Signature shape | OPEN |
-| 2 | Day and night, or night only. The orange outline. | OPEN |
-| 3 | Notification, key hint, progress | Not started |
-| 4 | One full panel with rows and a button | Not started |
+| 1 | Signature shape | LOCKED: Pill |
+| 2 | Day and night, or night only. The orange outline. | LOCKED: both, outline removed |
+| 3 | Every ox_lib prompt, and one way to do each thing | LOCKED. See section 9a. |
+| 4 | One full panel with rows and a button | LOCKED. It is the menu, input and confirm panels in 9a. |
 | 5 | The device frame and the phone font | Not started |
 | 6 | One real screen: the fingerprint scanner | Not started |
 
-Also open: the direction sentence in section 3.
+The direction sentence in section 3 is LOCKED.
+
+Unlocked by rounds 1 and 2, and free to build: day and night tokens in the shared sheet, removal of the outline, and the kit's panel, row, button and tag in the pill shape.
 
 ## 17. Source
 
