@@ -19,7 +19,12 @@ is copied from it. Every part is written fresh in `dps_medical`.
 - three states: alive, last stand, dead
 - revive, heal and kill for staff
 
-The Qbox ambulance **job** (duty, vehicles, beds, check in) is not installed yet.
+The Qbox ambulance **job** (duty, vehicles, beds, check in) is not installed yet. **Until it is,
+a medic has no way to revive or treat another player.** Only the staff command works. That is the
+largest gap on this page.
+
+One script should control all of this. When the ambulance job comes in, it is folded into
+`dps_medical`, not run beside it.
 
 ## The checklist
 
@@ -28,8 +33,11 @@ The Qbox ambulance **job** (duty, vehicles, beds, check in) is not installed yet
 | Limb injuries, bleeding, stun, health scaling | `dps_medical` | Have it |
 | Alive, last stand, dead | `dps_medical` | Have it |
 | Bleed-out | `dps_medical` | Have it |
-| Crawling when downed | `dps_medical` | Stage 2 |
-| Distress call and automatic alert | `dps_medical`, through `dps_core` dispatch | Stage 3 |
+| Crawling when downed | `dps_medical` | Have it. Proven in game. |
+| Injuries shown on the player's own screen | The inventory, through `dps_core` | Have it. Proven in game. |
+| Distress call and automatic alert | `dps_medical`, through `dps_core` dispatch | Built. Not yet tried in game. |
+| Knocked out, as its own state | `dps_medical` | Planned. See "The downed flow". |
+| A sign on screen that you are down | `dps_medical` | Planned. See "The downed flow". |
 | Placeable medical bag | `dps_medical` and the inventory | Stage 4 |
 | EMS duty, vehicles, armoury | `dps_medical`, from the Qbox ambulance job | Stage 5 |
 | Hospital beds, check in, respawn in a bed | `dps_medical`, on points from the admin suite | Stage 5 |
@@ -66,8 +74,10 @@ This is stage 2 of the inventory plan. It comes first because every later stage 
 
 **State, 28 Nov 2026:** built and running on the test server. `dps_core` v0.2.0 has `GetInjuries`.
 The inventory status panel reads from it. It took two pieces, not three: `dps_medical` already
-keeps every injury on the player where it can be read, so it needed no change. Not yet seen
-working in game.
+keeps every injury on the player where it can be read, so it needed no change.
+
+**Proven in game, 28 Nov 2026.** The owner was shot, and every hurt area changed colour on the
+body figure.
 
 ## Stage 2: crawling when downed
 
@@ -81,9 +91,11 @@ The rules, settled by the owner on 28 Nov 2026:
 
 **Done when:** a downed player can drag themselves behind cover, and another player sees it.
 
-**State, 28 Nov 2026:** built and running on the test server, in `dps_medical` v0.4.0. W and S
-pull forward and back, A and D turn. Each pull costs half a second of last stand time. Not yet
-tried in game.
+**Proven in game, 28 Nov 2026.** Hold W to crawl, let go to stop. A and D turn. It is the game's
+own injured crawl. Crawling uses up last stand time a little over one and a half times as fast as
+lying still.
+
+The first version did not stop once started. It was fixed the same night, in v0.4.1.
 
 ## Stage 3: distress call and automatic alert
 
@@ -93,6 +105,58 @@ tried in game.
 - Uses the dispatch DPS already has. No second dispatch.
 
 **Done when:** a medic on duty sees the call on the tablet and can route to it.
+
+**State, 28 Nov 2026:** built, merged and running on the test server, in `dps_medical` v0.5.0. A
+call goes out when a player goes down and again if they die. G sends a distress call, once every
+45 seconds. Not yet tried in game. A full test needs one player down and one on duty as a medic.
+
+## The downed flow
+
+Settled by the owner on 28 Nov 2026. Not built. It comes before the later stages, because it
+decides what the states are.
+
+### What puts a player in which state
+
+| Hit | Result |
+|---|---|
+| Gunshot, knife, explosion, hit by a car | Downed. Can crawl. |
+| Fists, a bat, another blunt weapon | Knocked out. Cannot move. Wakes up alone after a while. |
+| Taser | Stunned briefly, then back up. Not downed. |
+| Long fall | Downed, with a broken leg |
+| A gun headshot | Dead. No crawl. |
+| Dying inside a vehicle | Slumped in the seat. No crawl. |
+
+The old server woke a knocked out player after 7 seconds. Proposed here: 20 to 30, so that being
+knocked out matters. The length is a setting.
+
+### What each state allows
+
+| | Alive | Knocked out | Downed | Dead |
+|---|---|---|---|---|
+| Move | Yes | No | Crawl only | No |
+| Call for help | Phone | No | The distress key | The distress key |
+| Can be looted | No | **Yes** | **No** | **Yes** |
+| Can be carried | No | Yes | Yes | Yes |
+| Can be cuffed | By police | Yes | Yes | No need |
+| Gets up alone | | Yes, after a while | No. Needs a medic or bleeds out. | No. Respawns. |
+
+A downed player keeps their gear because they are still in the fight: they can crawl and call for
+help. Dead and knocked out players can be looted.
+
+### What has to be built for it
+
+- **Knocked out as a real state**, beside alive, downed and dead. `dps_core` has to report it, so
+  that looting and the inventory screen can read it.
+- **Which weapon did it.** `dps_medical` already sorts weapons into classes, so this is a rule on
+  what it has.
+- **A sign on screen.** Today nothing tells a player they are down. A downed player and a dead
+  player should each see it at once, in the DPS look.
+- **Looting a player** is not built here. It goes in the loot script. See the inventory plan.
+
+### Cuffs
+
+A cuffed player can wiggle out. How is not settled. It is a police matter and is listed under the
+open questions.
 
 ## Stage 4: placeable medical bag
 
@@ -106,8 +170,13 @@ The paramedic bag already exists: 20 slots, medical items only.
 
 ## Stage 5: the ambulance job and the hospital
 
+**This should move up.** A call for help is little use if the medic who answers cannot treat
+anyone. Proposed: do this straight after the downed flow, before the medical bag.
+
 Port the Qbox ambulance job the same way police was ported: copy, rename, answer to the old name,
-credit it, then lift it.
+credit it, then lift it. Fold it into `dps_medical` so one script controls medical.
+
+- Reviving and treating another player.
 
 - Duty, vehicles, helicopters, armoury.
 - Check in, beds, respawn in a bed.
@@ -193,3 +262,10 @@ injuries service like everything else.
 
 - Should a downed player be able to use the phone to call for help, or only the distress key?
 - When no EMS is on duty: an NPC medic, a self check in at the hospital, or both?
+- How long does a knocked out player stay out? The old server used 7 seconds. Proposed: 20 to 30.
+- What does a downed player see on screen, and what does a dead player see?
+
+**For police, raised while planning this:** a cuffed player can wiggle out of the cuffs. How is to
+be set. Things to decide: how long it takes, whether it is a skill check, whether it makes noise
+the officer can hear, whether it works while being escorted, and whether better cuffs or leg
+restraints stop it.

@@ -88,6 +88,7 @@ use the hooks.
 | Glovebox only from the driver and front passenger seats | dps-items | Module |
 | Exploit watch: items moved too fast, large piles of cash | dps-items | Module. Report through `dps_core`. |
 | Loot dead NPCs, with loot by ped type | dps-lootpeds | Module. Its police alert goes through `dps_core`. |
+| Loot a dead or knocked out **player** | New. Added to dps-lootpeds. | Same module. See below. |
 | Only one bag opens at a time | dps-bags | A setting. The Lime backpack replaces the rest of dps-bags. |
 | Vest, reflective vest and helmet from a police car trunk | dps-fleet | See below |
 
@@ -98,6 +99,24 @@ the trunk in the inventory and takes the vest. No separate menu.
 
 The rules the current version has stay: kit by department, and nobody can pull more than their
 share.
+
+### Looting players
+
+Settled by the owner on 28 Nov 2026. The loot script that handles dead NPCs also handles players.
+
+- A **dead** player can be looted.
+- A **knocked out** player can be looted.
+- A **downed** player cannot. They can still crawl and call for help, so they keep their gear.
+
+Looting a player opens their inventory, so the server checks every time:
+
+- the target really is dead or knocked out. It asks `dps_core`, the same service that puts
+  injuries on the status panel.
+- the looter is standing next to them.
+- nobody else is looting them at that moment.
+
+This needs "knocked out" to exist as a state first. That is in the medical plan, under "The
+downed flow".
 
 ## Stage 4: features from other scripts
 
