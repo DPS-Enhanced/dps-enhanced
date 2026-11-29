@@ -153,6 +153,50 @@ help. Dead and knocked out players can be looted.
   player should each see it at once, in the DPS look.
 - **Looting a player** is not built here. It goes in the loot script. See the inventory plan.
 
+### The look: no death screen
+
+Agreed by the owner on 28 Nov 2026, from a mock-up he tried:
+[the downed screen mock-up](https://claude.ai/artifact/MsUXQetiVrWXyE6AZG6Tje). The link is
+private to the owner.
+
+**The player's senses tell them how bad it is. Their heartbeat is the timer.** There is no box
+and no countdown.
+
+- When a player goes down, the view drops low, the edges of the screen close in, and the colour
+  drains as they lose blood.
+- A red pulse at the edges is their heartbeat. It slows as they bleed out.
+- Crawling makes the heart race and costs time.
+- The only thing drawn on screen is the player's own body figure, the one from the inventory,
+  with the hurt areas lit.
+
+Each state looks different at a glance:
+
+| State | What the player sees |
+|---|---|
+| Downed | Low on the ground, vision closing, heartbeat slowing |
+| Knocked out | Black. Then the eyes open and they come round by themselves. |
+| Stabilised | The heartbeat steadies and the edges ease back. A triage tag shows. |
+| Dead | No colour and no pulse. Hold to let go. |
+
+**Calling for help is something the character does, not a key that pings a board.**
+
+- **Reaching for the phone.** It lies on the ground beside them. Reaching it takes a few seconds,
+  the hand shakes, and it cannot be done while crawling.
+- **Shouting.** Players within earshot hear it, as a real voice.
+- **The call is spoken to medics** on the radio, with the place and the injury.
+
+There is no key to call for help. One was built and is switched off.
+
+It is built in layers, so each can be tried in game before the next:
+
+| Layer | What | Needs |
+|---|---|---|
+| 1 | Senses, the heartbeat timer, and the body figure | Nothing new |
+| 2 | Knocked out: black, then the eyes open | The knocked out state |
+| 3 | Reaching for the phone to call | The phone, which is there |
+| 4 | Stabilised, with the triage tag | The ambulance job |
+| 5 | Shouting, and the spoken call | The voice script, not yet converted |
+
 ### Cuffs
 
 A cuffed player can wiggle out. How is not settled. It is a police matter and is listed under the
@@ -214,6 +258,48 @@ works: red for dying now, yellow for serious but can wait, green for walking wou
 gone. The tag shows over the patient for every medic on scene and on the medical board, so a
 second crew arriving knows who to go to without asking.
 
+## The order from here
+
+Reset by the owner on 28 and 29 Nov 2026. The stage numbers below are kept as they were, so links
+still work. This is the order they are done in:
+
+1. **Server clocks.** The server decides when a player is down and when they may respawn. See
+   below. It goes first because everything after it stands on it.
+2. **The downed flow.** Knocked out, which hit does what, and what a downed player sees.
+3. **Stage 5: the ambulance job and the hospital.** A medic can stabilise and the hospital can heal.
+4. **Stage 7: the stretcher.** Moved up, to sit beside the ambulance job. The field can only
+   stabilise, so getting a patient to the hospital is the heart of the EMS job.
+5. **Stage 4: the placeable medical bag.**
+6. **Stage 6: inspection, treatment and items.**
+7. **Stage 8: illness.**
+
+## Server clocks
+
+Found on 29 Nov 2026 while reading the code. Agreed by the owner to go first.
+
+**Today the player's own game decides whether they are down, bleeding or dead.** The server
+copies what it is told. This comes from the Qbox original. It breaks the rule at the top of this
+plan: the server decides.
+
+What it means today:
+
+- A changed game could report "I am fine" and never go down.
+- **Respawn has no wait on the server.** A dead player can hold a key for about five seconds and
+  respawn at once. The old server made players wait 180 seconds and forced it at 600.
+- The calls to medics read the same value.
+- Looting a player would trust it too.
+
+It does not affect honest players. It has to be fixed before more is built on it.
+
+What gets built:
+
+- The server keeps its own clock for each downed player and decides when they die.
+- The server keeps the respawn wait: allowed after a set time, forced after a longer one.
+- The server sets the state. A player's game asks, and the server checks before it agrees.
+- Crawling still costs time, with the server doing the sums.
+
+**Done when:** a player cannot respawn before the wait is up, whatever their game says.
+
 ## Stage 4: placeable medical bag
 
 The paramedic bag already exists: 20 slots, medical items only.
@@ -226,8 +312,8 @@ The paramedic bag already exists: 20 slots, medical items only.
 
 ## Stage 5: the ambulance job and the hospital
 
-**This should move up.** A call for help is little use if the medic who answers cannot treat
-anyone. Proposed: do this straight after the downed flow, before the medical bag.
+**Moved up.** A call for help is little use if the medic who answers cannot treat anyone. This
+comes straight after the downed flow. See "The order from here".
 
 Port the Qbox ambulance job the same way police was ported: copy, rename, answer to the old name,
 credit it, then lift it. Fold it into `dps_medical` so one script controls medical.
@@ -244,6 +330,51 @@ suite exists, they sit in a config file written so they can move later.
 
 **Done when:** a player checks in, lies in a bed, and walks out healed and billed.
 
+### What the Qbox ambulance job gives us
+
+Read on 29 Nov 2026. Nothing was run. It is free, about 2,000 lines, with no game files, no web
+screen and no voice code. It is a good base and an easy one to bring in.
+
+| Feature | In it? |
+|---|---|
+| Duty, vehicles and helicopters by rank, armoury, stash | Yes |
+| Check a patient: injuries, bleeding, what caused it | Yes |
+| Revive and heal another player | Yes, but see below |
+| Hospital check in, beds, respawn in a bed, bills | Yes |
+| Elevators | Yes |
+| Alerts to medics | Yes. Dropped, since `dps_medical` has its own. |
+| Stabilise | **No** |
+| Stretcher, transport, triage | **No** |
+| Staff admitting, treating and billing a patient | **No.** Check in is self-service only. |
+
+**A field revive in it is a full heal:** every injury gone, full health, food and water topped up.
+That is the opposite of "the field stabilises". Stabilise has to be built as a new action: the
+bleeding stops and the clock stops, and the injuries and health are left alone.
+
+What must change before it runs on a DPS server:
+
+- **It looks for one job by a fixed name.** DPS has a hospital job, a field job and a fire job.
+  The armoury, stash and bills would fail.
+- **It treats every medical job the same** and gives police nothing. That becomes the abilities
+  table.
+- **Its rank lists stop at 4.** DPS ranks go higher.
+- **It doubles up with what is built:** a second alert for each down, a second set of on-screen
+  hints, and a key of its own.
+- **Three links to scripts DPS does not run:** a banking script, a phone's mail, and an old keys
+  event. They become `dps_core` calls.
+- **Hospitals are fixed lists in a file,** and beds are known by their place in the list. They
+  become data with stable names, so the admin suite can move them.
+
+Two things in it that are unsafe as written, fixed as part of bringing it in:
+
+- **Revive and heal check very little.** A medic who is off duty can fully heal anyone nearby, or
+  revive themselves. Nothing checks that the patient is hurt.
+- **Check in still treats a player when the payment fails,** and a healthy player can use it to
+  buy full health. The price is one fixed amount.
+
+Check in becomes: only when hurt, priced by injury as the old server did, and stopped when the
+payment fails.
+
 ## Stage 6: inspection, treatment and items
 
 - A medic looks at a patient and sees which limbs are hurt and how badly.
@@ -255,8 +386,18 @@ suite exists, they sit in a config file written so they can move later.
 
 ## Stage 7: stretcher
 
+**Moved up, beside the ambulance job.** See "The order from here".
+
 Carry a patient, load them into an ambulance, unload at the hospital. Needs a model, and that model
 has to be converted for Enhanced.
+
+- Only a stabilised or dead patient goes on a stretcher.
+- Field EMS and fire EMS can use it. Police cannot.
+- Dropping a patient at the hospital hands them to hospital staff, or to a self check in when no
+  staff are on.
+
+**Done when:** a medic stabilises a downed player, puts them on a stretcher, loads the ambulance,
+and delivers them to a hospital bed.
 
 ## Stage 8: illness
 
