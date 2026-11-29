@@ -36,6 +36,7 @@ The Qbox ambulance **job** (duty, vehicles, beds, check in) is not installed yet
 | Inspect a patient | `dps_medical`, in the world and on the tablet | Stage 6 |
 | Treat one injury with the right item | `dps_medical` | Stage 6 |
 | Healing items: heal over time, painkillers that mask | `dps_medical`, on the status service | Stage 6 |
+| Injury kinds: cut, gunshot, broken bone, burn, bruise | `dps_medical` | Stage 6. A real gap. See below. |
 | Death and distress screens in the DPS look | `dps_medical` | Stage 6 |
 | Stretcher, loaded into an ambulance | `dps_medical` | Stage 7 |
 | Illness: incubation, contagion, tests that return a finding | `dps_medical`, from the old dps-medical | Stage 8 |
@@ -63,11 +64,14 @@ This is stage 2 of the inventory plan. It comes first because every later stage 
 
 **Done when:** a hurt limb lights up on the body figure in the inventory and names the injury.
 
+**State, 28 Nov 2026:** built and running on the test server. `dps_core` v0.2.0 has `GetInjuries`.
+The inventory status panel reads from it. It took two pieces, not three: `dps_medical` already
+keeps every injury on the player where it can be read, so it needed no change. Not yet seen
+working in game.
+
 ## Stage 2: crawling when downed
 
-Today a downed player lies still. The game already has crawl animations, so no new files.
-
-Proposed, waiting on the owner:
+The rules, settled by the owner on 28 Nov 2026:
 
 - A downed player can crawl slowly the whole time they are in last stand.
 - Crawling makes them bleed out a little faster. Staying still and waiting for a medic is a real
@@ -76,6 +80,10 @@ Proposed, waiting on the owner:
 - No weapons and no inventory while crawling.
 
 **Done when:** a downed player can drag themselves behind cover, and another player sees it.
+
+**State, 28 Nov 2026:** built and running on the test server, in `dps_medical` v0.4.0. W and S
+pull forward and back, A and D turn. Each pull costs half a second of last stand time. Not yet
+tried in game.
 
 ## Stage 3: distress call and automatic alert
 
@@ -131,6 +139,47 @@ The old `dps-medical` had what no other medical script has: illness with incubat
 and diagnostic tests that return a finding and not an answer. It joins here, on the status effects
 service in `dps_core`, so flu and a broken leg show side by side.
 
+## What the old server did
+
+Read from the old server's own settings files on 28 Nov 2026. These are the numbers players were
+used to. They are a starting point for each stage, not a rule.
+
+| Topic | The old setting |
+|---|---|
+| Respawn | Allowed after 180 seconds. Forced at 600. |
+| Bleeding | Three levels: light, moderate, heavy |
+| Distress call | A key on the death screen, with a 45 second cooldown |
+| Check in cost | 100, plus an amount for each injury, capped at 5,000. Free if the player cannot pay. |
+| Where check in money went | The hospital's department account |
+| Insurance | Insured patients were treated free |
+| Items kept on respawn | Water and bandages only. Everything was kept when no EMS was on duty. |
+| Medical bag | Ten each of ten treatment items |
+| Defibrillator | Reusable. A volunteer could try it with a skill check, and was hurt if they failed. |
+| Carry and drag | On for every player |
+| Crutch | Ten minutes after a respawn or a check in |
+| Pay for a revive | Off |
+
+**Each item treated one kind of injury:**
+
+| Item | Treats |
+|---|---|
+| Forceps | Gunshot |
+| Suture | Cut |
+| Splint | Broken bone |
+| Burn cream | Burn |
+| Ice pack | Bruise from a fist |
+| Trauma kit | Blunt injury |
+| Pliers | Taser |
+| Bandage, medkit, first aid kit | Health and bleeding in general |
+| Painkillers and stronger | A little health, and they pause the dazed effect |
+
+### The gap this shows
+
+`dps_medical` knows **how bad** each body part is. The old script knew **what kind** of injury it
+was. Treating a gunshot with forceps and a broken leg with a splint needs the kind. Adding injury
+kinds is real work for stage 6, not a setting. When it is added, it goes through the `dps_core`
+injuries service like everything else.
+
 ## The mark
 
 | Mark | For medical |
@@ -142,6 +191,5 @@ service in `dps_core`, so flu and a broken leg show side by side.
 
 ## Open questions for the owner
 
-- The three crawl rules in stage 2.
 - Should a downed player be able to use the phone to call for help, or only the distress key?
 - When no EMS is on duty: an NPC medic, a self check in at the hospital, or both?

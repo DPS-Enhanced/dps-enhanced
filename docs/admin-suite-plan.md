@@ -67,6 +67,46 @@ have a captain under one chief.
 
 The boss menu opens from a desk in the building and from an app on the tablet.
 
+## The target: what the old server had
+
+Read from the old server's own settings files on 28 Nov 2026. The old boss menu was not a script
+of its own. It was a management part inside the paid ambulance and police scripts. Hospitals and
+stations were also made in game there, with a panel for each. So this plan rebuilds something the
+owner already ran, as one open tool.
+
+**What the old boss menu did:**
+
+| Area | What it did |
+|---|---|
+| Overview | On duty now, total staff, duty hours today and since restart, department balance, staff by rank, recent duty activity |
+| Hire | Pick a nearby player and a starting rank. They accept or decline. |
+| Change rank | Promote or demote, up to the manager's own rank and never above |
+| Fire | Works on offline staff. Has a confirm step. |
+| Bonus pay | From the department account to an online employee. A reason is required. Capped. |
+| Deposit and withdraw | Between the manager's bank and the department account. A reason is required. Capped. |
+| Money ledger | Income, expenses and net. Search and filters. Every entry has a category. |
+| Audit log | Every hire, fire, rank change and money move |
+| Duty logs | Clock in and out for each person, kept 90 days, with a note when a shift ended oddly |
+
+It did not have a stash, a wardrobe, or a way to edit pay for each rank.
+
+**How it was set up:**
+
+- Only the top rank of each job could open it.
+- It opened from a boss menu point placed inside each building. No command and no key.
+- A boss could demote or fire someone of their own rank.
+- Nobody could manage their own employment, or act on someone above them.
+- One money move at a time. A failed payment was rolled back.
+- Police fines did not go to the department account. The owner set that on purpose.
+
+**Point types a building could have:** clock in, cloakroom, personal locker, boss menu, armoury,
+evidence locker, booking, holding cell, supply shop, vehicle garage, boat garage, helicopter
+garage, beds, check in, elevators, map blip.
+
+**What could not be recovered:** the list of hospitals and stations, and where each point was.
+They were made in game and kept in the old database. No backup holds them. They get placed again
+by hand, which is what this tool is for.
+
 ## What already exists
 
 | Piece | What it gives |
@@ -120,7 +160,8 @@ manager can only touch their own location.
 
 ## Open questions for the owner
 
-- Which exact options did the old boss menu have that must come across? The old server's settings
-  files show what was turned on.
+- The old boss menu was open only to the top rank. This plan adds a manager for one location.
+  Which ranks may be a location manager?
+- Should police fines go to the department account this time? On the old server they did not.
 - Name of the resource: `dps_staff` as on the build map, or `dps_admin`.
 - May a department head create a new location, or only edit one an admin made?
