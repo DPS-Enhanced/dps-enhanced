@@ -214,6 +214,19 @@ works: red for dying now, yellow for serious but can wait, green for walking wou
 gone. The tag shows over the patient for every medic on scene and on the medical board, so a
 second crew arriving knows who to go to without asking.
 
+## The order from here
+
+Reset by the owner on 28 Nov 2026. The stage numbers below are kept as they were, so links still
+work. This is the order they are done in:
+
+1. **The downed flow.** Knocked out, which hit does what, and what a downed player sees.
+2. **Stage 5: the ambulance job and the hospital.** A medic can stabilise and the hospital can heal.
+3. **Stage 7: the stretcher.** Moved up, to sit beside the ambulance job. The field can only
+   stabilise, so getting a patient to the hospital is the heart of the EMS job.
+4. **Stage 4: the placeable medical bag.**
+5. **Stage 6: inspection, treatment and items.**
+6. **Stage 8: illness.**
+
 ## Stage 4: placeable medical bag
 
 The paramedic bag already exists: 20 slots, medical items only.
@@ -226,8 +239,8 @@ The paramedic bag already exists: 20 slots, medical items only.
 
 ## Stage 5: the ambulance job and the hospital
 
-**This should move up.** A call for help is little use if the medic who answers cannot treat
-anyone. Proposed: do this straight after the downed flow, before the medical bag.
+**Moved up.** A call for help is little use if the medic who answers cannot treat anyone. This
+comes straight after the downed flow. See "The order from here".
 
 Port the Qbox ambulance job the same way police was ported: copy, rename, answer to the old name,
 credit it, then lift it. Fold it into `dps_medical` so one script controls medical.
@@ -255,8 +268,18 @@ suite exists, they sit in a config file written so they can move later.
 
 ## Stage 7: stretcher
 
+**Moved up, beside the ambulance job.** See "The order from here".
+
 Carry a patient, load them into an ambulance, unload at the hospital. Needs a model, and that model
 has to be converted for Enhanced.
+
+- Only a stabilised or dead patient goes on a stretcher.
+- Field EMS and fire EMS can use it. Police cannot.
+- Dropping a patient at the hospital hands them to hospital staff, or to a self check in when no
+  staff are on.
+
+**Done when:** a medic stabilises a downed player, puts them on a stretcher, loads the ambulance,
+and delivers them to a hospital bed.
 
 ## Stage 8: illness
 
