@@ -158,6 +158,62 @@ help. Dead and knocked out players can be looted.
 A cuffed player can wiggle out. How is not settled. It is a police matter and is listed under the
 open questions.
 
+## Who can do what
+
+Settled by the owner on 28 Nov 2026. Not built.
+
+**EMS are medical people.** They belong to the hospitals, not to the fire department. The fire
+department has its own EMS as well. Both do the same field work.
+
+**One script.** Every medical feature lives in `dps_medical`. What a player can do depends on
+their job. There is no separate EMS script.
+
+**The field stabilises. The hospital heals.** A medic on the street stops the bleeding and keeps
+the patient alive. The patient is then taken to the hospital, where the injuries are treated.
+That makes the ambulance ride and the hospital staff matter.
+
+| Ability | Hospital staff | Hospital EMS | Fire EMS | Police |
+|---|---|---|---|---|
+| Check a patient: pulse, breathing, injuries | Yes | Yes | Yes | Yes |
+| Triage: tag who is worst | Yes | Yes | Yes | Basic |
+| Stabilise a downed player | Yes | Yes | Yes | Yes |
+| Stretcher, transport, drop off at the hospital | Yes | Yes | Yes | |
+| Admit, bed treatment, surgery, tests | Yes | | | |
+| Discharge and billing | Yes | | | |
+
+- **Hospital EMS and fire EMS are the same in the field:** triage, stabilise, drop off at the
+  hospital.
+- **Police** do basic triage and can stabilise someone, so that EMS can pick them up. Nothing more.
+- **Only hospital staff heal.**
+
+### Built as abilities, not job names
+
+Each action in the table is a named ability. A job, or a rank within a job, is given the abilities
+it should have. `dps_medical` checks the ability and never a job name.
+
+- A new medical outfit later is one line of settings.
+- A probationary medic can be given less than a senior one.
+- The admin suite can show it as tick boxes for each job and rank.
+
+On the old server the jobs were: a hospital job, a field EMS job, and fire. All three are already
+in `dps_jobs` as medical jobs.
+
+### What "stabilised" means
+
+To be settled when it is built. Proposed:
+
+- The bleeding stops and the bleed-out clock stops.
+- The patient stays hurt. Limbs stay injured until the hospital treats them.
+- A stabilised patient can be moved on a stretcher or carried.
+- Without the hospital, the injuries stay.
+
+### Triage tags
+
+At a scene with several people down, a medic tags each patient with a colour, the way real triage
+works: red for dying now, yellow for serious but can wait, green for walking wounded, black for
+gone. The tag shows over the patient for every medic on scene and on the medical board, so a
+second crew arriving knows who to go to without asking.
+
 ## Stage 4: placeable medical bag
 
 The paramedic bag already exists: 20 slots, medical items only.
@@ -176,8 +232,8 @@ anyone. Proposed: do this straight after the downed flow, before the medical bag
 Port the Qbox ambulance job the same way police was ported: copy, rename, answer to the old name,
 credit it, then lift it. Fold it into `dps_medical` so one script controls medical.
 
-- Reviving and treating another player.
-
+- Stabilising another player in the field, and treating them at the hospital. See "Who can do
+  what".
 - Duty, vehicles, helicopters, armoury.
 - Check in, beds, respawn in a bed.
 - Hospital bills.
