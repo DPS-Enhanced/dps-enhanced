@@ -15,8 +15,11 @@ resource. **The resources themselves each live in their own repository.**
 | [**dps_inventory**](https://github.com/DPS-Enhanced/dps_inventory) | The inventory: worn gear, backpacks, armour plates, a shop cart, and a status panel that shows your own health and injuries on a body figure | Tested in game |
 | [**dps_welcome**](https://github.com/DPS-Enhanced/dps_welcome) | Loading screen with video or pictures, and a spawn screen with a camera over each spawn point | Tested in game |
 | [**dps_medical**](https://github.com/DPS-Enhanced/dps_medical) | Injuries on 15 body parts, bleeding, going down and dying. Crawl while downed. A call to medics when a player goes down. | Tested in game |
-| [**dps_core**](https://github.com/DPS-Enhanced/dps_core) | One set of calls for dispatch, vehicle keys, items, fuel and injuries, so a resource never names the script underneath | Tested in game |
-| [**dps_police**](https://github.com/DPS-Enhanced/dps_police) | Police for every law enforcement job: duty, cuffs, evidence, fines, impound, jail | Starts clean |
+| [**dps_core**](https://github.com/DPS-Enhanced/dps_core) | One set of calls for dispatch, vehicle keys, items, fuel, injuries, reports, department accounts and the HUD, so a resource never names the script underneath | Tested in game |
+| [**dps_hud**](https://github.com/DPS-Enhanced/dps_hud) | One HUD owns the screen. Scripts send it plain values through four slots. Empty when the player is fine. | Starts clean |
+| [**dps_chat**](https://github.com/DPS-Enhanced/dps_chat) | A command box and nothing else. No chat feed. `/me`, `/do` and `/try` show over heads. | Starts clean |
+| [**dps_police**](https://github.com/DPS-Enhanced/dps_police) | Police for every law enforcement job: duty, cuffs, evidence, fines, impound | Starts clean |
+| [**dps_jail**](https://github.com/DPS-Enhanced/dps_jail) | Jail. The server keeps the sentence: a prisoner cannot shorten it, walk out or fake an escape. | Starts clean |
 | [**dps_comms**](https://github.com/DPS-Enhanced/dps_comms) | Voice chat on the new Enhanced voice system: talking distance, radio, phone calls | Starts clean |
 | [**dps_jobs**](https://github.com/DPS-Enhanced/dps_jobs) | The DPS job list: police, medical, fire and justice, with ranks and pay | Starts clean |
 | [**dps_lib**](https://github.com/DPS-Enhanced/dps_lib) | The DPS look and a few helpers the other resources share | Starts clean |
@@ -47,7 +50,7 @@ Each resource lists anything extra it needs in its own README.
 5. Add `ensure` and the resource's name to your `server.cfg`, after the lines that start Qbox and ox.
 6. Restart the server and look at the console. Each resource prints a line when it is ready.
 
-Start `dps_lib` first. Other DPS resources use it.
+Start `dps_lib` first, then `dps_hud`, then `dps_core`. Other DPS resources use them.
 
 A one-paste install (a txAdmin recipe) is planned. It is not ready yet.
 
