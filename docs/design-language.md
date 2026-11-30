@@ -231,6 +231,8 @@ The menu panel (`lib.registerContext`) is mouse only today. Rule 4 wants keyboar
 
 ## 9c. The look, version 1. LOCKED 29 Nov.
 
+**Replaced by version 2 in 9d on 30 Nov, wherever the two differ.** Kept here for what still stands: the colours, the haze, the tide.
+
 **This replaces the table of ten prompts in 9a.** The one-way rules in 9a still stand. So does everything in 9b.
 
 The owner saw 9a built and called it boring. He was right. 9a was ten boxes painted the same colour. The agent then built a second look in the ox_lib preview from the seven traits below. The owner approved it as version 1.
@@ -286,6 +288,104 @@ For each prompt, tick the seven traits. A prompt missing two or more is not fini
 ### Still to come
 
 Version 1 has been seen in the preview only. It is proven when the owner has used it in game.
+
+## 9d. The look, version 2. Chosen by the owner 30 Nov.
+
+**This replaces 9c wherever the two differ.** The one-way rules in 9a still stand. Written by the code agent, who built it, from the values in `dps_hud`.
+
+The owner built the HUD by looking, in a moving preview and in game, and chose this look from three shown side by side. He then asked for the prompts to change to match the HUD, not the other way round. So this is the look for everything.
+
+### What changed from version 1, and why
+
+| Version 1 said | Version 2 says | Why |
+|---|---|---|
+| Round. Nothing has a corner. | **Blocks, joined in a row, with soft corners only at the outer ends.** | The owner asked for "blocky, but not hard corners". A joined bar reads as one tool, not five icons. |
+| Sentence case, in Unbounded and Roboto. | **Short labels in narrow slanted capitals.** | Readable at a glance at a small size. Chosen by the owner over an upright face. |
+| Orange means "press this" and nothing else. | **Orange is also a level.** | These are tools. The orange fills a segment and drains as it gets worse. |
+| The thing in focus lights up cream. | Unchanged for menus. **For a status, the level is the fill, and a change is what catches the eye.** | A status is read, not selected. |
+
+Unchanged from version 1: cream `#f2ead9`, navy `#0e1a2b`, the haze, the tide, no blur, and fonts shipped inside the resource.
+
+### One rule a player learns once
+
+**Left is me. Top left is where. Right is my vehicle.**
+
+### The values
+
+All sizes are in units of one 1080th of the screen's height, written `u`. So everything scales together. Every part is placed from the game's safe area, so the HUD follows the screen size, the screen shape and the player's safe-zone setting. The line is 1080 high and up.
+
+| Thing | Value |
+|---|---|
+| Label face | Barlow Condensed, italic, 600 and 700, capitals, letter spacing 0.03em. Open Font License. Shipped in the resource. |
+| Numbers | Unbounded 800. Speed, heading, height. Unchanged from version 1. |
+| A segment | 34u high. Corner 11u at the outer ends of a row, square where two join. A 2u gap between segments. |
+| Ground | Haze, `rgba(8, 16, 28, 0.6)` |
+| The fill | `#ffc24a` to `#ff8a3d`, left to right. Its width is the level. |
+| The edge that stays | A 2u line of `#ff8a3d` along the bottom of every segment |
+| Low | The fill deepens: `#ff8a3d` to `#ff5c8a` |
+| Critical | `#e5383b` |
+| The waypoint mark | `#ff5c8a` |
+
+### How a status behaves
+
+A status is a tool. The design is what it does.
+
+| When | What it does |
+|---|---|
+| It is fine | Full and orange. Health and armour are always on the strip. Anything else is not on screen at all. |
+| It drops by 3 percent of the whole or more | Two quick flashes, 520ms. Slow change, like hunger, does not flash. |
+| It passes its low mark | The fill deepens to red |
+| It goes critical | It pulses **three times**, then holds steady red. It flashes again only if it gets worse. A pulse that never stops wears on a player and stops being read. |
+| It matters again, or stops mattering | It slides onto the end of the strip, or off it |
+
+### The parts
+
+| Part | Where | What |
+|---|---|---|
+| **The map** | Top left | The game's map, round, inside a ring. Its own thing: it is the same in everything, and never carries numbers. |
+| **The compass** | On the ring | N, E, S and W on see-through orange circles, `rgba(255, 138, 61, 0.5)`. North is the solid one. A tick every 15 degrees. |
+| **The place** | Under the map | The street, then the area and the postal code, in the label face |
+| **The job line** | Beside the map | One line, small, in the label face. Readouts under it. |
+| **The status strip** | Bottom left | One joined bar. An icon and a word in each segment. |
+| **The command window** | Bottom left | Opens on T on the same strip and joins its front. The strip slides over. There is no chat feed. |
+| **The vehicle's bar** | Bottom right | The mirror of the strip. Fuel is a segment whose fill is the level. Speed is the end block, with a line under it that grows with speed. A trouble with the vehicle joins only while it matters. |
+| **The half moon** | Over the vehicle's bar | Only in a boat or an aircraft. The front half of a compass, 236u by 118u, turning under a fixed marker. Eight points as plain letters. The heading as one number. A mark for the waypoint. In an aircraft, a horizon line. In a helicopter under five metres a second, a hover dot. |
+
+### Each thing has a lane
+
+Measured with `web/zones.html` in `dps_hud`, which puts everything on screen at its fullest and reports any two things that touch. Clean at 1280x720, 1440x1080, 1920x1080, 2560x1440 and 3440x1440.
+
+| Lane | What lives there |
+|---|---|
+| Top left | Map, place. Job line beside it. |
+| Right edge, from the top down | Notifications |
+| Right, at the middle | Key hint |
+| Bottom middle, the upper lane | Progress bar |
+| Bottom right | Warnings, the half moon, the vehicle's bar |
+| Bottom left | Command window, status strip |
+
+### Two rules for notifications
+
+1. **At most four show.** Older ones fold into one line, "+2 more". Five fit by measure. Four leaves room for a title that wraps.
+2. **A notification gives way before a key hint does.** A key hint is something to act on now. A notification is something that happened. The stack never grows into the key hint's lane.
+
+### The prompts, to be restyled to match
+
+Version 1's table in 9c no longer holds. Each prompt is to be redrawn from the values above: a block on haze with the orange edge, the title in the label face, soft corners at the outer ends. The notification joins the right screen edge. The key is a square of the fill colour joined to its label. The progress bar is a segment whose fill is the progress. This is the next job, in the ox_lib preview first.
+
+### The family test, version 2
+
+Put the HUD and every prompt on screen together. Each one shows: the haze, the orange edge, the label face, soft outer corners. If one looks like a guest, fix that one.
+
+### Where it stands
+
+| Part | Seen in game by the owner |
+|---|---|
+| The round map, the ring, the compass, the place, the layout tool | Yes, on a 2560x1440 screen |
+| The status strip, the vehicle's bar, the half moon, hover | Not yet. On the test server. Seen in the preview. |
+| The prompts restyled | Not started |
+
+Not yet seen: a second screen size in game. Not yet measured: the cost in frame time.
 
 ## 10. Devices
 
