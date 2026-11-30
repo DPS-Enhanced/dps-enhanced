@@ -77,6 +77,7 @@ What is being built next, in stages. Each stage is agreed before it starts.
 - [The medical plan](docs/medical-plan.md)
 - [The police plan](docs/police-plan.md)
 - [The admin suite and boss menus plan](docs/admin-suite-plan.md)
+- [The design language](docs/design-language.md): one look for every screen. Version 1 of the look is locked.
 
 ## Contributing
 
