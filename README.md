@@ -27,7 +27,11 @@ resource. **The resources themselves each live in their own repository.**
 *Tested in game* means it has been played on an Enhanced server. *Starts clean* means it loads on an
 Enhanced server with no errors, and has not been played yet.
 
-Also here: [`overlays/ox_inventory`](overlays/ox_inventory), the DPS item list for ox_inventory.
+Also here:
+
+- [`overlays/ox_inventory`](overlays/ox_inventory), the DPS item list for ox_inventory.
+- [`overlays/BigDaddy-PostalMap`](overlays/BigDaddy-PostalMap), our script for the dark postal
+  map: Cayo Perico added, and no loop of its own. The map art is not included.
 
 ## What you need
 
