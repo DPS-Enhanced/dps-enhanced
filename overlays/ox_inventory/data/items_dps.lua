@@ -109,5 +109,16 @@ return {
         ['tablet_purple'] = { label = 'Purple Tablet', weight = 700, stack = false, close = true, description = 'A tablet. Everything your phone does, except calls.', client = { image = 'tablet_purple.png' }, server = { export = 'sd-tablet.useTablet_purple' } },
         ['tablet_red'] = { label = 'Red Tablet', weight = 700, stack = false, close = true, description = 'A tablet. Everything your phone does, except calls.', client = { image = 'tablet_red.png' }, server = { export = 'sd-tablet.useTablet_red' } },
         ['tablet_yellow'] = { label = 'Yellow Tablet', weight = 700, stack = false, close = true, description = 'A tablet. Everything your phone does, except calls.', client = { image = 'tablet_yellow.png' }, server = { export = 'sd-tablet.useTablet_yellow' } },
+
+        -- dps_vehiclekeys: a key to one vehicle. The plate it opens is written on each key, so
+        -- keys do not stack. Whoever holds it can lock, unlock and drive that vehicle.
+        ['vehiclekey'] = {
+            label = 'Vehicle key',
+            weight = 20,
+            stack = false,
+            close = true,
+            description = 'A key to a vehicle. Whoever holds it can drive.',
+            client = { image = 'vehiclekey.png' },
+        },
     },
 }
