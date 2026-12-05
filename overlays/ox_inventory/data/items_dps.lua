@@ -40,13 +40,9 @@ return {
 
     hold = {
         names = {
-            -- Mechanic (was jg-mechanic)
-            'nitrous_bottle', 'nitrous_install_kit', 'empty_nitrous_bottle', 'turbocharger',
-            'tunerchip', 'stancing_kit', 'respray_kit', 'drift_tuning_kit', 'extras_kit',
-            'tyre_smoke_kit', 'tyre_replacement', 'clutch_replacement', 'brakepad_replacement',
-            'cosmetic_part', 'performance_part', 'suspension_parts', 'spark_plug', 'air_filter',
-            'engine_oil', 'manual_gearbox', 'vehicle_wheels', 'mechanic_tablet', 'v8engine',
-            'lighting_controller',
+            -- Mechanic. jg-mechanic is on the server again (2026-12-04), so its 40 items load.
+            -- These two are old names it no longer uses.
+            'tunerchip', 'v8engine',
             -- Drugs (was rcore_drugs and others)
             'oxy', 'perc15', 'ephedrine', 'pseudoephedrine', 'pseudoephedrine_boxes',
             'rolling_paper', 'empty_baggies', 'chemical_agent', 'coolant_canister', 'fertilizer',
@@ -120,5 +116,16 @@ return {
             description = 'A key to a vehicle. Whoever holds it can drive.',
             client = { image = 'vehiclekey.png' },
         },
+
+        -- jg-mechanic: the seven items that do something when used. The old list has them as
+        -- plain items, so they are given here with the event jg-mechanic listens for. The other
+        -- 33 mechanic items are parts, and load from the old list as they are.
+        ['mechanic_tablet'] = { label = 'Mechanic Tablet', weight = 1000, stack = false, close = true, description = 'The workshop tablet: orders, servicing and tuning.', client = { event = 'jg-mechanic:client:use-tablet' } },
+        ['lighting_controller'] = { label = 'Lighting Controller', weight = 100, close = true, description = 'Sets a vehicle\'s neons and headlight colour.', client = { event = 'jg-mechanic:client:show-lighting-controller' } },
+        ['stancing_kit'] = { label = 'Stancing Kit', weight = 100, close = true, description = 'Sets a vehicle\'s stance.', client = { event = 'jg-mechanic:client:show-stancer-kit' } },
+        ['nitrous_bottle'] = { label = 'Nitrous Bottle', weight = 1000, close = true, description = 'A full bottle of nitrous.', client = { event = 'jg-mechanic:client:use-nitrous-bottle' } },
+        ['cleaning_kit'] = { label = 'Cleaning Kit', weight = 1000, close = true, description = 'Cleans a vehicle.', client = { event = 'jg-mechanic:client:clean-vehicle' } },
+        ['repair_kit'] = { label = 'Repair Kit', weight = 1000, close = true, description = 'Gets a broken vehicle moving again.', client = { event = 'jg-mechanic:client:repair-vehicle' } },
+        ['duct_tape'] = { label = 'Duct Tape', weight = 100, close = true, description = 'A rough roadside repair.', client = { event = 'jg-mechanic:client:use-duct-tape' } },
     },
 }
