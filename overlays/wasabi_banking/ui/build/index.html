@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bank</title>
+<!--
+  DPS bank screen, drawn over wasabi_banking's back end (DPS Enhanced, 2026-12-06).
+  Wasabi's Lua is locked; this page speaks the same messages its own page did:
+    in : SHOW_BANKING / SHOW_ATM / SHOW_ADMIN / REFRESH_BANKING / SHOW_RECEIPT / HIDE_BANKING
+    out: POST https://wasabi_banking/<NAME> (REFRESH, DEPOSIT, WITHDRAW, TRANSFER, CREATE_CARD, ...)
+  The look is DPS version 2 (dps-enhanced docs/design-language.md 9d): haze blocks with soft outer
+  corners, the orange edge, Barlow Condensed slanted capitals for labels, Unbounded for numbers.
+  Every value from the game or a player is written as text, never as HTML.
+-->
+<style>
+@font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-SemiBoldItalic.woff2') format('woff2'); font-weight: 600; font-style: italic; }
+@font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-BoldItalic.woff2') format('woff2'); font-weight: 700; font-style: italic; }
+@font-face { font-family: 'Unbounded'; src: url('fonts/Unbounded-Variable.woff2') format('woff2'); font-weight: 200 900; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Regular.ttf') format('truetype'); font-weight: 400; }
+@font-face { font-family: 'Roboto'; src: url('fonts/Roboto-Medium.ttf') format('truetype'); font-weight: 500; }
+
+:root {
+  --u: calc(100vh / 1080);
+  --cream: #f2ead9;
+  --quiet: rgba(242, 234, 217, 0.72);
+  --faint: rgba(242, 234, 217, 0.3);
+  --navy: #0e1a2b;
+  --panel: rgba(14, 26, 43, 0.96);
+  --row: #1b2e45;
+  --row2: #22384f;
+  --line: #2b4057;
+  --haze: rgba(8, 16, 28, 0.6);
+  --edge: #ff8a3d;
+  --fill: linear-gradient(90deg, #ffc24a, #ff8a3d);
+  --low: linear-gradient(90deg, #ff8a3d, #ff5c8a);
+  --bad: #e5383b;
+  --good: #4ec9b0;
+  --seg-h: calc(var(--u) * 34);
+  --seg-r: calc(var(--u) * 11);
+  --gap: calc(var(--u) * 2);
+  --label: 'Barlow Condensed', 'Roboto', sans-serif;
+  --num: 'Unbounded', 'Roboto', sans-serif;
+  --tide: cubic-bezier(0.16, 0.8, 0.3, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; color: var(--cream); font: 400 calc(var(--u) * 15) Roboto, Arial, sans-serif; user-select: none; }
+body.dev { background: #3b4a5c url('') center/cover; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+input { user-select: text; }
+
+/* The label face: narrow slanted capitals. */
+.lab { font-family: var(--label); font-style: italic; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.num { font-family: var(--num); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+#app { position: fixed; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 260ms ease-in; pointer-events: none; }
+#app.open { opacity: 1; transition: opacity 500ms var(--tide); pointer-events: auto; }
+#app.open .device { animation: rise 600ms var(--tide) both; }
+@keyframes rise { from { transform: translateY(calc(var(--u) * 18)); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* The device: a terminal or the ATM. Rule 5: a real screen opens inside a device. */
+.device { position: relative; border-radius: calc(var(--u) * 22); background: #0a121d; padding: calc(var(--u) * 14);
+  box-shadow: 0 calc(var(--u) * 24) calc(var(--u) * 70) rgba(0, 0, 0, 0.55), inset 0 0 0 calc(var(--u) * 1) rgba(242, 234, 217, 0.06); }
+.screen { position: relative; border-radius: calc(var(--u) * 12); background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
+.terminal .screen { width: calc(var(--u) * 1240); height: calc(var(--u) * 760); }
+.atm .screen { width: calc(var(--u) * 640); height: calc(var(--u) * 640); }
+.paper .screen { width: calc(var(--u) * 420); max-height: calc(var(--u) * 760); }
+
+/* Segments: blocks joined in a row, soft corners only at the outer ends, the orange edge under each. */
+.strip { display: flex; gap: var(--gap); }
+.seg { height: var(--seg-h); display: flex; align-items: center; gap: calc(var(--u) * 8); padding: 0 calc(var(--u) * 14); background: var(--row);
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); white-space: nowrap; }
+.strip > .seg:first-child, .seg.solo { border-top-left-radius: var(--seg-r); border-bottom-left-radius: var(--seg-r); }
+.strip > .seg:last-child, .seg.solo { border-top-right-radius: var(--seg-r); border-bottom-right-radius: var(--seg-r); }
+.seg .k { font-family: var(--label); font-style: italic; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--quiet); font-size: calc(var(--u) * 15); }
+.seg .v { font-family: var(--num); font-weight: 700; font-size: calc(var(--u) * 14); font-variant-numeric: tabular-nums; }
+
+/* Buttons. Orange means press this: only the one main action on a view carries the fill. */
+.btn { height: var(--seg-h); padding: 0 calc(var(--u) * 16); border: 0; border-radius: var(--seg-r); background: var(--row); cursor: pointer;
+  font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; font-size: calc(var(--u) * 16);
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); transition: background 120ms; }
+.btn:hover { background: var(--row2); }
+.btn.go { background: var(--fill); color: var(--navy); box-shadow: none; }
+.btn.go:hover { filter: brightness(1.08); }
+.btn.bad { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--bad); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btns { display: flex; gap: var(--gap); }
+.btns > .btn { border-radius: 0; }
+.btns > .btn:first-child { border-top-left-radius: var(--seg-r); border-bottom-left-radius: var(--seg-r); }
+.btns > .btn:last-child { border-top-right-radius: var(--seg-r); border-bottom-right-radius: var(--seg-r); }
+
+/* Terminal layout */
+.top { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--u) * 18) calc(var(--u) * 22) calc(var(--u) * 14); }
+.brand { display: flex; align-items: center; gap: calc(var(--u) * 12); }
+.brand .mark { width: calc(var(--u) * 14); height: calc(var(--u) * 14); border-radius: calc(var(--u) * 4); background: var(--fill); }
+.brand .t { font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: calc(var(--u) * 24); }
+.brand .who { color: var(--quiet); font-size: calc(var(--u) * 15); margin-left: calc(var(--u) * 6); }
+.x { width: var(--seg-h); padding: 0; display: grid; place-items: center; font-family: var(--num); font-style: normal; font-size: calc(var(--u) * 14); }
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: calc(var(--u) * 300) 1fr; gap: calc(var(--u) * 18); padding: 0 calc(var(--u) * 22) calc(var(--u) * 22); }
+
+.rail { display: flex; flex-direction: column; gap: var(--gap); overflow-y: auto; min-height: 0; }
+.rail .group { margin: calc(var(--u) * 12) 0 calc(var(--u) * 6) calc(var(--u) * 4); color: var(--quiet); font-size: calc(var(--u) * 14); }
+.rail .group:first-child { margin-top: 0; }
+.acct { text-align: left; border: 0; cursor: pointer; padding: calc(var(--u) * 10) calc(var(--u) * 14); background: var(--row); border-radius: calc(var(--u) * 4);
+  display: flex; flex-direction: column; gap: calc(var(--u) * 4); position: relative; }
+.acct.first { border-top-left-radius: var(--seg-r); border-top-right-radius: var(--seg-r); }
+.acct.last { border-bottom-left-radius: var(--seg-r); border-bottom-right-radius: var(--seg-r); }
+.acct:hover { background: var(--row2); }
+.acct.sel { box-shadow: inset calc(var(--u) * 3) 0 0 0 var(--edge); background: var(--row2); }
+.acct .n { font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; font-size: calc(var(--u) * 17); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct .b { font-family: var(--num); font-weight: 700; font-size: calc(var(--u) * 15); }
+.acct .tag { position: absolute; right: calc(var(--u) * 12); top: calc(var(--u) * 11); font-size: calc(var(--u) * 13); color: var(--quiet); }
+.acct .tag.frz { color: var(--bad); }
+
+.main { min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 14); }
+.hero { background: var(--row); border-radius: var(--seg-r); padding: calc(var(--u) * 18) calc(var(--u) * 22); display: flex; align-items: flex-end; justify-content: space-between;
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+.hero .what { color: var(--quiet); font-size: calc(var(--u) * 16); }
+.hero .bal { font-family: var(--num); font-weight: 800; font-size: calc(var(--u) * 48); line-height: 1.1; margin-top: calc(var(--u) * 6); }
+.hero .iban { color: var(--quiet); font-family: var(--num); font-weight: 500; font-size: calc(var(--u) * 13); margin-top: calc(var(--u) * 6); }
+.frozen-note { color: var(--bad); font-size: calc(var(--u) * 14); margin-top: calc(var(--u) * 6); }
+
+.tabs { display: flex; gap: var(--gap); }
+.tab { height: calc(var(--u) * 30); padding: 0 calc(var(--u) * 14); border: 0; background: transparent; cursor: pointer; color: var(--quiet); border-radius: calc(var(--u) * 8);
+  font-family: var(--label); font-style: italic; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; font-size: calc(var(--u) * 16); }
+.tab:hover { color: var(--cream); }
+.tab.sel { color: var(--cream); background: var(--row); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+.view { flex: 1; min-height: 0; overflow-y: auto; padding-right: calc(var(--u) * 4); }
+.view::-webkit-scrollbar, .rail::-webkit-scrollbar, .list::-webkit-scrollbar { width: calc(var(--u) * 4); }
+.view::-webkit-scrollbar-thumb, .rail::-webkit-scrollbar-thumb, .list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 9px; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 14); }
+.box { background: var(--row); border-radius: var(--seg-r); padding: calc(var(--u) * 14) calc(var(--u) * 16); }
+.box h3 { margin: 0 0 calc(var(--u) * 10); font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; font-size: calc(var(--u) * 17); color: var(--quiet); display: flex; justify-content: space-between; align-items: center; }
+.stat { display: flex; justify-content: space-between; align-items: baseline; padding: calc(var(--u) * 6) 0; border-bottom: calc(var(--u) * 1) solid var(--line); }
+.stat:last-child { border-bottom: 0; }
+.stat .k { color: var(--quiet); }
+.stat .v { font-family: var(--num); font-weight: 700; font-size: calc(var(--u) * 14); }
+.pos { color: var(--good); }
+.neg { color: var(--cream); }
+.empty { color: var(--quiet); padding: calc(var(--u) * 10) 0; }
+
+/* Transactions */
+.tx { display: grid; grid-template-columns: 1fr auto; gap: calc(var(--u) * 2) calc(var(--u) * 12); padding: calc(var(--u) * 9) calc(var(--u) * 2); border-bottom: calc(var(--u) * 1) solid var(--line); }
+.tx:last-child { border-bottom: 0; }
+.tx .r { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx .a { font-family: var(--num); font-weight: 700; font-size: calc(var(--u) * 14); text-align: right; }
+.tx .d { color: var(--quiet); font-size: calc(var(--u) * 13); }
+.tx .a.in { color: var(--good); }
+.filters { display: flex; gap: calc(var(--u) * 8); margin-bottom: calc(var(--u) * 10); align-items: center; }
+
+/* Cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 260), 1fr)); gap: calc(var(--u) * 12); }
+.card { border-radius: calc(var(--u) * 14); padding: calc(var(--u) * 14) calc(var(--u) * 16); background: linear-gradient(135deg, #1f3550, #13233a); position: relative; min-height: calc(var(--u) * 150);
+  display: flex; flex-direction: column; justify-content: space-between; box-shadow: inset 0 calc(var(--u) * -3) 0 0 var(--edge); }
+.card.gold { background: linear-gradient(135deg, #4a3a1c, #2a2112); }
+.card.express { background: linear-gradient(135deg, #3d2233, #1f1420); }
+.card.blocked, .card.expired { opacity: 0.55; box-shadow: inset 0 calc(var(--u) * -3) 0 0 var(--bad); }
+.card .ty { font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: calc(var(--u) * 16); display: flex; justify-content: space-between; }
+.card .st { color: var(--quiet); font-weight: 600; }
+.card .no { font-family: var(--num); font-weight: 600; font-size: calc(var(--u) * 15); letter-spacing: 0.06em; }
+.card .meter { height: calc(var(--u) * 6); border-radius: 9px; background: rgba(0,0,0,0.35); overflow: hidden; margin-top: calc(var(--u) * 6); }
+.card .meter i { display: block; height: 100%; background: var(--fill); }
+.card .lim { display: flex; justify-content: space-between; color: var(--quiet); font-size: calc(var(--u) * 12); margin-top: calc(var(--u) * 4); }
+.card .acts { display: flex; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 10); }
+.card .acts .btn { height: calc(var(--u) * 26); font-size: calc(var(--u) * 13); padding: 0 calc(var(--u) * 10); border-radius: calc(var(--u) * 8); background: rgba(0,0,0,0.3); }
+
+/* Level meter: orange is also a level (credit score, savings cap). */
+.level { height: calc(var(--u) * 12); border-radius: calc(var(--u) * 6); background: rgba(0,0,0,0.35); overflow: hidden; margin: calc(var(--u) * 8) 0; }
+.level i { display: block; height: 100%; background: var(--fill); }
+.level.low i { background: var(--low); }
+
+.list { display: flex; flex-direction: column; gap: var(--gap); }
+.item { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 10); padding: calc(var(--u) * 10) calc(var(--u) * 14); background: rgba(0,0,0,0.22); border-radius: calc(var(--u) * 4); }
+.item:first-child { border-top-left-radius: var(--seg-r); border-top-right-radius: var(--seg-r); }
+.item:last-child { border-bottom-left-radius: var(--seg-r); border-bottom-right-radius: var(--seg-r); }
+.item .n { font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; font-size: calc(var(--u) * 16); }
+.item .s { color: var(--quiet); font-size: calc(var(--u) * 13); }
+.item.locked { opacity: 0.45; }
+
+/* Inputs */
+.field { display: flex; flex-direction: column; gap: calc(var(--u) * 6); margin-bottom: calc(var(--u) * 12); }
+.field label { color: var(--quiet); font-family: var(--label); font-style: italic; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; font-size: calc(var(--u) * 14); }
+.in { height: calc(var(--u) * 40); border: 0; outline: 0; border-radius: var(--seg-r); background: rgba(0,0,0,0.3); padding: 0 calc(var(--u) * 14); font-size: calc(var(--u) * 16);
+  box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--line); }
+.in:focus { box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+.in.big { font-family: var(--num); font-weight: 700; font-size: calc(var(--u) * 22); height: calc(var(--u) * 52); }
+.in.small { height: var(--seg-h); font-size: calc(var(--u) * 14); }
+.chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 6); }
+.chip { height: calc(var(--u) * 28); padding: 0 calc(var(--u) * 12); border: 0; border-radius: calc(var(--u) * 8); background: var(--row); cursor: pointer; font-family: var(--num); font-weight: 600; font-size: calc(var(--u) * 12); }
+.chip:hover, .chip.sel { background: var(--row2); box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+
+/* Dialog: sits on the device's screen, never floating over the world. */
+.veil { position: absolute; inset: 0; background: rgba(5, 10, 18, 0.72); display: grid; place-items: center; z-index: 5; }
+.dialog { width: calc(var(--u) * 440); background: var(--panel); border-radius: calc(var(--u) * 16); padding: calc(var(--u) * 20) calc(var(--u) * 22); box-shadow: 0 calc(var(--u) * 20) calc(var(--u) * 50) rgba(0,0,0,0.5), inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+.dialog h2 { margin: 0 0 calc(var(--u) * 16); font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; font-size: calc(var(--u) * 22); }
+.dialog .foot { display: flex; justify-content: flex-end; gap: calc(var(--u) * 8); margin-top: calc(var(--u) * 6); }
+.err { color: var(--bad); font-size: calc(var(--u) * 14); min-height: calc(var(--u) * 18); margin-bottom: calc(var(--u) * 8); }
+.ok { color: var(--good); font-size: calc(var(--u) * 14); }
+
+/* ATM */
+.atm .top { padding-bottom: calc(var(--u) * 6); }
+.atmbody { flex: 1; display: flex; flex-direction: column; padding: calc(var(--u) * 10) calc(var(--u) * 28) calc(var(--u) * 26); gap: calc(var(--u) * 14); min-height: 0; }
+.atmbody .say { font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; font-size: calc(var(--u) * 26); }
+.atmbody .sub { color: var(--quiet); }
+.slot { margin: auto; width: calc(var(--u) * 260); height: calc(var(--u) * 16); border-radius: 99px; background: #05090f; box-shadow: inset 0 calc(var(--u) * -2) 0 0 var(--edge); }
+.dots { display: flex; gap: calc(var(--u) * 14); justify-content: center; margin: calc(var(--u) * 8) 0; }
+.dots i { width: calc(var(--u) * 18); height: calc(var(--u) * 18); border-radius: 50%; background: rgba(0,0,0,0.4); box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--line); }
+.dots i.on { background: var(--fill); box-shadow: none; }
+.pad { display: grid; grid-template-columns: repeat(3, calc(var(--u) * 92)); gap: calc(var(--u) * 8); justify-content: center; }
+.pad .btn { height: calc(var(--u) * 54); font-family: var(--num); font-style: normal; font-size: calc(var(--u) * 20); border-radius: calc(var(--u) * 12); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 8); }
+.grid2 .btn { height: calc(var(--u) * 52); border-radius: calc(var(--u) * 12); }
+.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); }
+.quick .btn { height: calc(var(--u) * 48); font-family: var(--num); font-style: normal; font-size: calc(var(--u) * 16); border-radius: calc(var(--u) * 12); }
+
+/* Receipt */
+.rcpt { padding: calc(var(--u) * 22); background: #f2ead9; color: var(--navy); font-family: Roboto, Arial, sans-serif; }
+.rcpt h2 { margin: 0; font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: calc(var(--u) * 24); }
+.rcpt .meta { color: #5b6b7c; font-size: calc(var(--u) * 13); margin: calc(var(--u) * 6) 0 calc(var(--u) * 14); }
+.rcpt .row { display: flex; justify-content: space-between; gap: calc(var(--u) * 10); padding: calc(var(--u) * 6) 0; border-bottom: calc(var(--u) * 1) dashed #c9bda3; font-size: calc(var(--u) * 14); }
+.rcpt .row .a { font-family: var(--num); font-weight: 700; font-size: calc(var(--u) * 13); white-space: nowrap; }
+.rcpt .tot { display: flex; justify-content: space-between; margin-top: calc(var(--u) * 12); font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; font-size: calc(var(--u) * 18); }
+.rcpt pre { white-space: pre-wrap; font: inherit; margin: 0; }
+.rcpt .foot { margin-top: calc(var(--u) * 16); display: flex; justify-content: flex-end; }
+.rcpt .btn { color: var(--cream); }
+
+/* Admin */
+.adm table { width: 100%; border-collapse: collapse; }
+.adm td { padding: calc(var(--u) * 8) calc(var(--u) * 6); border-bottom: calc(var(--u) * 1) solid var(--line); }
+.adm td.n { font-family: var(--num); font-weight: 700; font-size: calc(var(--u) * 13); text-align: right; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+(() => {
+  const RES = typeof GetParentResourceName === 'function' ? GetParentResourceName() : 'wasabi_banking';
+  const DEV = typeof GetParentResourceName !== 'function';
+  const app = document.getElementById('app');
+
+  // ---------- state ----------
+  const S = {
+    open: false, mode: 'main', data: null, locale: {},
+    sel: null,            // { id, type } of the selected account
+    tab: 'overview',
+    dialog: null,         // render function for the open dialog
+    receipt: null,
+    txFilter: 'all', txSearch: '',
+    atm: { step: 'insert', cards: [], card: null, pin: '', err: null, busy: false, act: null, amount: '' },
+    adm: { step: 'search', query: '', name: null, accounts: [], err: null, ok: null, acct: null, tx: null, busy: false },
+  };
+
+  // ---------- helpers ----------
+  // h('div.cls', {on...}, children): every string child becomes a text node, never HTML (rule 7).
+  function h(tag, props, ...kids) {
+    const [name, ...cls] = tag.split('.');
+    const el = document.createElement(name || 'div');
+    // The second argument is options only when it is a plain object; anything else is a child.
+    if (props !== null && props !== undefined && (typeof props !== 'object' || props instanceof Node || Array.isArray(props))) { kids.unshift(props); props = null; }
+    if (cls.length) el.className = cls.join(' ');
+    if (props) for (const k in props) {
+      const v = props[k];
+      if (v === undefined || v === null || v === false) continue;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className += ' ' + v;
+      else if (k === 'style') el.setAttribute('style', v);
+      else if (k in el && k !== 'list') el[k] = v;
+      else el.setAttribute(k, v);
+    }
+    for (const kid of kids.flat(Infinity)) {
+      if (kid === null || kid === undefined || kid === false) continue;
+      el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    }
+    return el;
+  }
+  const t = (key, fb) => (S.locale && typeof S.locale[key] === 'string') ? S.locale[key] : (fb ?? key);
+  const cfg = () => (S.data && S.data.config) || {};
+  function money(n) {
+    const c = cfg(), v = Number(n) || 0;
+    const s = Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const cur = c.currency || '$';
+    const out = c.currencyOnRight ? s + ' ' + cur : cur + s;
+    return v < 0 ? '-' + out : out;
+  }
+  function when(sec) {
+    if (!sec) return '';
+    const d = new Date(sec * 1000);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  }
+  function errText(code) {
+    if (!code) return t('ui_error_generic', 'Something went wrong.');
+    return t('bank_' + code, t(code, String(code).replace(/_/g, ' ')));
+  }
+
+  async function post(name, body) {
+    if (DEV) return devPost(name, body);
+    const r = await fetch(`https://${RES}/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(body ?? {}) });
+    try { return await r.json(); } catch { return null; }
+  }
+  // An action: on failure the server's reason goes to the game's notify, as Wasabi's own page did.
+  async function act(name, body) {
+    let res = null;
+    try { res = await post(name, body); } catch (e) { res = { success: false, error: String(e) }; }
+    if (res && res.success === false && res.error) post('NUI_NOTIFY', { type: 'error', title: 'bank_notify_title', description: errText(res.error) }).catch(() => {});
+    return res;
+  }
+  async function refresh() { try { await post('REFRESH', {}); } catch {} }
+
+  // ---------- data views ----------
+  const D = () => S.data || {};
+  const accounts = () => D().accounts || [];
+  function selAcct() {
+    const a = accounts();
+    return a.find(x => S.sel && String(x.id) === String(S.sel.id) && x.type === S.sel.type) || a.find(x => x.type === 'bank') || a[0] || null;
+  }
+  const cardsFor = a => (D().cards || []).filter(c => a && String(c.accountId) === String(a.id) && c.accountType === a.type);
+  const txFor = a => (D().transactions || []).filter(x => a && (String(x.accountId) === String(a.iban) || (String(x.accountId) === String(a.id) && x.accountType === a.type)))
+    .sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0));
+  const isFrozen = a => a && a.frozen === true;
+  const typeName = ty => ({ bank: t('ui_main_account', 'Main account'), savings: t('ui_savings_account', 'Savings'), shared: t('ui_shared_account', 'Shared'), society: t('ui_society_account', 'Society'), gang: t('ui_gang_account', 'Gang') })[ty] || ty;
+
+  // ---------- render ----------
+  function render() {
+    app.replaceChildren();
+    app.classList.toggle('open', S.open);
+    if (!S.open) return;
+    if (S.receipt) return app.append(receiptView());
+    if (!S.data && S.mode !== 'admin') return;
+    if (S.mode === 'atm') app.append(atmView());
+    else if (S.mode === 'admin') app.append(adminView());
+    else app.append(bankView());
+  }
+
+  function closeBtn() { return h('button.btn.x', { title: t('ui_btn_close', 'Close'), onclick: close }, '✕'); }
+
+  function bankView() {
+    const d = D(), a = selAcct();
+    if (a) S.sel = { id: a.id, type: a.type };
+    const p = d.player || {};
+    const screen = h('div.screen',
+      h('div.top',
+        h('div.brand', h('i.mark'), h('span.t', t('ui_bank_title', 'Bank')), h('span.who.lab', [p.firstName, p.lastName].filter(Boolean).join(' '))),
+        h('div.strip',
+          h('div.seg', h('span.k', t('ui_wallet', 'Cash')), h('span.v', money(d.cash))),
+          d.credit ? h('div.seg', h('span.k', t('ui_credit_score', 'Credit')), h('span.v', String(d.credit.score ?? 0))) : null),
+        closeBtn()),
+      h('div.body', rail(a), mainPane(a)));
+    if (S.dialog) screen.append(h('div.veil', { onclick: e => { if (e.target === e.currentTarget) closeDialog(); } }, S.dialog()));
+    return h('div.device.terminal', screen);
+  }
+
+  function rail(sel) {
+    const groups = [
+      ['bank', t('ui_personal', 'Personal')], ['savings', null], ['shared', t('ui_shared_accounts', 'Shared accounts')],
+      ['society', t('ui_organizations', 'Organisations')], ['gang', null],
+    ];
+    const out = h('div.rail');
+    const all = accounts();
+    let lastGroup = null;
+    for (const [ty, label] of groups) {
+      const list = all.filter(x => x.type === ty);
+      if (!list.length) continue;
+      if (label && label !== lastGroup) { out.append(h('div.group.lab', label)); lastGroup = label; }
+      list.forEach((x, i) => {
+        const isSel = sel && String(sel.id) === String(x.id) && sel.type === x.type;
+        out.append(h('button.acct', { class: (isSel ? 'sel ' : '') + (i === 0 && (label || ty === 'savings') ? 'first ' : '') + (i === list.length - 1 ? 'last' : ''),
+          onclick: () => { S.sel = { id: x.id, type: x.type }; S.tab = 'overview'; render(); } },
+          h('span.n', x.type === 'bank' ? typeName('bank') : (x.name || typeName(x.type))),
+          h('span.b', money(x.balance)),
+          isFrozen(x) ? h('span.tag.frz.lab', t('ui_account_frozen', 'Frozen')) : h('span.tag.lab', typeName(x.type))));
+      });
+      if (ty === 'bank' && !all.some(x => x.type === 'savings')) {
+        out.append(h('button.acct.first.last', { onclick: () => { S.tab = 'savings'; S.sel = { id: all.find(x => x.type === 'bank')?.id, type: 'bank' }; render(); } },
+          h('span.n', typeName('savings')), h('span.s.lab', { style: 'color:var(--quiet)' }, t('ui_btn_create', 'Open one'))));
+      }
+    }
+    return out;
+  }
+
+  function mainPane(a) {
+    if (!a) return h('div.main', h('div.empty', t('ui_no_data', 'No accounts.')));
+    const frozen = isFrozen(a);
+    const canMove = !frozen && a.type !== 'savings';
+    const tabs = [['overview', t('ui_dashboard', 'Overview')], ['statements', t('ui_transactions', 'Statements')]];
+    if (a.type !== 'savings') tabs.push(['cards', t('ui_cards', 'Cards')]);
+    if (a.type === 'bank') tabs.push(['savings', typeName('savings')], ['loans', t('ui_loans', 'Loans')], ['shared', t('ui_shared_accounts', 'Shared')]);
+    if (a.type === 'savings') tabs.push(['savings', t('ui_manage', 'Manage')]);
+    if (a.type === 'shared') tabs.push(['members', t('ui_btn_manage_users', 'Members')]);
+    if (!tabs.some(x => x[0] === S.tab)) S.tab = 'overview';
+
+    const hero = h('div.hero',
+      h('div',
+        h('div.what.lab', a.type === 'bank' ? typeName('bank') : (a.name || typeName(a.type))),
+        h('div.bal', money(a.balance)),
+        h('div.iban', a.iban || ''),
+        frozen ? h('div.frozen-note', t('ui_account_frozen_hint', 'This account is frozen.')) : null),
+      canMove ? h('div.btns',
+        h('button.btn', { onclick: () => amountDialog('DEPOSIT', t('ui_btn_deposit', 'Deposit'), { accountType: a.type, accountId: a.id }, d => d.cash) }, t('ui_btn_deposit', 'Deposit')),
+        h('button.btn', { onclick: () => amountDialog('WITHDRAW', t('ui_btn_withdraw', 'Withdraw'), { accountType: a.type, accountId: a.id }, () => a.balance) }, t('ui_btn_withdraw', 'Withdraw')),
+        h('button.btn.go', { onclick: () => transferDialog(a) }, t('ui_btn_transfer', 'Transfer'))) : null);
+
+    const tabbar = h('div.tabs', tabs.map(([k, l]) => h('button.tab', { class: S.tab === k ? 'sel' : '', onclick: () => { S.tab = k; render(); } }, l)));
+    const view = h('div.view');
+    const v = { overview, statements, cards: cardsTab, savings: savingsTab, loans: loansTab, shared: sharedTab, members: () => membersTab(a) }[S.tab];
+    view.append(v(a));
+    return h('div.main', hero, tabbar, view);
+  }
+
+  function overview(a) {
+    const tx = txFor(a);
+    const now = Date.now() / 1000, month = now - 30 * 86400;
+    let inn = 0, out = 0;
+    for (const x of tx) if ((x.createdAt || 0) >= month) { if (x.type === 'deposit') inn += Math.abs(x.amount); else out += Math.abs(x.amount); }
+    const cards = cardsFor(a);
+    return h('div.cols',
+      h('div.box', h('h3', t('ui_last_30_days', 'Last 30 days')),
+        h('div.stat', h('span.k', t('ui_income', 'Money in')), h('span.v.pos', money(inn))),
+        h('div.stat', h('span.k', t('ui_expenses', 'Money out')), h('span.v', money(out))),
+        h('div.stat', h('span.k', t('ui_cards', 'Cards')), h('span.v', String(cards.length)))),
+      h('div.box', h('h3', t('ui_recent_activity', 'Recent'), tx.length ? h('button.btn', { style: 'height:calc(var(--u)*26);font-size:calc(var(--u)*13)', onclick: () => { S.tab = 'statements'; render(); } }, t('ui_btn_see_more', 'All')) : null),
+        tx.length ? tx.slice(0, 5).map(txRow) : h('div.empty', t('ui_no_transactions', 'No transactions yet.'))));
+  }
+
+  function txRow(x) {
+    const inn = x.type === 'deposit';
+    return h('div.tx', h('div.r', x.reason || ''), h('div.a', { class: inn ? 'in' : '' }, (inn ? '+' : '-') + money(Math.abs(x.amount)).replace(/^-/, '')), h('div.d', when(x.createdAt)), h('div'));
+  }
+
+  function statements(a) {
+    let tx = txFor(a);
+    if (S.txFilter !== 'all') tx = tx.filter(x => x.type === S.txFilter);
+    const q = S.txSearch.trim().toLowerCase();
+    if (q) tx = tx.filter(x => String(x.reason || '').toLowerCase().includes(q));
+    const search = h('input.in.small', { placeholder: t('ui_search', 'Search'), value: S.txSearch, style: 'flex:1' });
+    search.addEventListener('input', () => { S.txSearch = search.value; const pos = search.selectionStart; render(); const s2 = app.querySelector('.filters input'); if (s2) { s2.focus(); s2.setSelectionRange(pos, pos); } });
+    const f = (k, l) => h('button.chip', { class: S.txFilter === k ? 'sel' : '', onclick: () => { S.txFilter = k; render(); } }, l);
+    const all = txFor(a);
+    return h('div.box',
+      h('div.filters', f('all', t('ui_all', 'All')), f('deposit', t('ui_received', 'In')), f('sent', t('ui_sent', 'Out')), search,
+        all.length ? h('button.btn', { onclick: () => printReceipt(a, all) }, t('ui_btn_print', 'Print last 8')) : null),
+      tx.length ? tx.map(txRow) : h('div.empty', t('ui_no_transactions', 'No transactions yet.')));
+  }
+
+  async function printReceipt(a, tx) {
+    const ids = tx.slice(0, 8).map(x => x.id);
+    await act('PRINT_RECEIPT', { accountId: a.id, accountType: a.type, transactionIds: ids });
+  }
+
+  function cardsTab(a) {
+    const cards = cardsFor(a);
+    const c = cfg();
+    const max = c.maxCards ?? 3;
+    const head = h('h3', `${t('ui_cards', 'Cards')} ${cards.length}/${max}`,
+      cards.length < max && !isFrozen(a) ? h('button.btn.go', { onclick: () => newCardDialog(a) }, t('ui_btn_new_card', 'New card') + (c.cardPrice ? ' · ' + money(c.cardPrice) : '')) : null);
+    if (!cards.length) return h('div.box', head, h('div.empty', t('ui_no_cards', 'No cards on this account.')));
+    return h('div.box', head, h('div.cards', cards.map(card => {
+      const lim = Number(card.dailyLimit) || 0, spent = Number(card.dailySpent) || 0;
+      const pct = lim ? Math.min(100, spent / lim * 100) : 0;
+      const shown = S.showPin === card.id;
+      return h('div.card', { class: `${card.type || ''} ${card.status || ''}` },
+        h('div.ty', h('span', card.label || card.type), h('span.st', t('ui_card_status_' + card.status, card.status))),
+        h('div',
+          h('div.no', String(card.number || '').replace(/(.{4})/g, '$1 ').trim()),
+          h('div.lim', h('span', t('ui_daily_limit', 'Today') + ' ' + money(spent) + ' / ' + money(lim)), h('span', 'PIN ' + (shown ? String(card.pin ?? '') : '••••'))),
+          h('div.meter', h('i', { style: `width:${pct}%` }))),
+        h('div.acts',
+          h('button.btn', { onclick: () => { S.showPin = shown ? null : card.id; render(); } }, shown ? t('ui_btn_hide', 'Hide PIN') : t('ui_btn_show', 'Show PIN')),
+          h('button.btn', { onclick: () => pinDialog(card) }, t('ui_btn_change_pin', 'Change PIN')),
+          h('button.btn', { onclick: async () => { await act('EDIT_CARD', { cardId: card.id, status: card.status === 'active' ? 'blocked' : 'active' }); refresh(); } },
+            card.status === 'active' ? t('ui_btn_block', 'Block') : t('ui_btn_unblock', 'Unblock')),
+          D().permissions?.canDelete !== false ? h('button.btn.bad', { onclick: () => confirmDialog(t('ui_btn_delete', 'Delete card'), t('ui_delete_card_confirm', 'Delete this card for good?'), async () => { await act('DELETE_CARD', { cardId: card.id }); refresh(); }) }, t('ui_btn_delete', 'Delete')) : null));
+    })));
+  }
+
+  function savingsTab() {
+    const d = D(), c = cfg();
+    const sv = (d.savings || [])[0];
+    if (!sv) {
+      return h('div.box', h('h3', typeName('savings')),
+        h('div.stat', h('span.k', t('ui_interest', 'Interest')), h('span.v', `${c.interestRate ?? 0}% / ${c.interestRatePeriod ?? 24}h`)),
+        h('div.stat', h('span.k', t('ui_max_balance', 'Most it holds')), h('span.v', money(c.maxSavingsBalance))),
+        h('div', { style: 'margin-top:calc(var(--u)*12)' }, h('button.btn.go', { onclick: () => amountDialog('CREATE_SAVINGS', t('ui_btn_create', 'Open savings'), {}, x => x.cash, true) }, t('ui_btn_create', 'Open savings'))));
+    }
+    const cap = Number(c.maxSavingsBalance) || 0, pct = cap ? Math.min(100, sv.balance / cap * 100) : 0;
+    return h('div.cols',
+      h('div.box', h('h3', typeName('savings')),
+        h('div.bal.num', { style: 'font-size:calc(var(--u)*30)' }, money(sv.balance)),
+        h('div.level', h('i', { style: `width:${pct}%` })),
+        h('div.stat', h('span.k', t('ui_max_balance', 'Most it holds')), h('span.v', money(cap))),
+        h('div.btns', { style: 'margin-top:calc(var(--u)*12)' },
+          h('button.btn.go', { onclick: () => amountDialog('SAVINGS_DEPOSIT', t('ui_btn_deposit', 'Put in'), {}, () => (D().accounts || []).find(x => x.type === 'bank')?.balance) }, t('ui_btn_deposit', 'Put in')),
+          h('button.btn', { onclick: () => amountDialog('SAVINGS_WITHDRAW', t('ui_btn_withdraw', 'Take out'), {}, () => sv.balance) }, t('ui_btn_withdraw', 'Take out')))),
+      h('div.box', h('h3', t('ui_interest', 'Interest')),
+        h('div.stat', h('span.k', t('ui_rate', 'Rate')), h('span.v', `${c.interestRate ?? 0}% / ${c.interestRatePeriod ?? 24}h`)),
+        h('div.stat', h('span.k', t('ui_total_deposited', 'Put in')), h('span.v', money(sv.totalDeposited))),
+        h('div.stat', h('span.k', t('ui_total_earned', 'Earned')), h('span.v.pos', money(sv.totalEarned))),
+        h('div.stat', h('span.k', t('ui_last_paid', 'Last paid')), h('span.v', when(sv.lastInterestPaidAt)))));
+  }
+
+  function creditLabel(score) {
+    const tiers = Object.values((cfg().loans && cfg().loans.creditScores) || {}).sort((p, q) => p.value - q.value);
+    let l = '';
+    for (const x of tiers) if (score >= x.value) l = x.label;
+    return l;
+  }
+
+  function loansTab() {
+    const d = D(), lc = (cfg().loans) || {};
+    const score = Number(d.credit?.score) || 0, max = Number(lc.maxCreditScore) || 1000;
+    const active = (d.loans || []).filter(l => l.status === 'active');
+    const tiers = Object.entries(lc.loans || {});
+    return h('div.cols',
+      h('div.box', h('h3', t('ui_credit_score', 'Credit score')),
+        h('div', h('span.num', { style: 'font-size:calc(var(--u)*30)' }, String(score)), h('span.lab', { style: 'color:var(--quiet);margin-left:calc(var(--u)*10);font-size:calc(var(--u)*17)' }, creditLabel(score))),
+        h('div.level', { class: score < max * 0.25 ? 'low' : '' }, h('i', { style: `width:${Math.min(100, score / max * 100)}%` })),
+        active.length ? h('div', { style: 'margin-top:calc(var(--u)*14)' }, h('h3', t('ui_active_loans', 'Your loans')), h('div.list', active.map(l => h('div.item',
+          h('div', h('div.n', (lc.loans?.[l.tier]?.label) || ('Loan ' + l.tier)),
+            h('div.s', `${t('ui_remaining', 'Left')} ${money(l.remainingAmount)} · ${t('ui_daily_payment', 'Daily')} ${money(l.dailyPayment)} · ${t('ui_next_payment', 'Next')} ${when(l.nextPaymentAt)}`)),
+          h('div.btns', h('button.btn', { onclick: async () => { await act('PAY_LOAN', { loanId: l.id }); refresh(); } }, t('ui_btn_pay_loan', 'Pay off')),
+            h('button.btn.bad', { onclick: () => confirmDialog(t('ui_btn_cancel_loan', 'Cancel loan'), t('ui_cancel_loan_confirm', 'Cancelling lowers your credit score.'), async () => { await act('CANCEL_LOAN', { loanId: l.id }); refresh(); }) }, t('ui_btn_cancel_loan', 'Cancel'))))))) : null),
+      h('div.box', h('h3', t('ui_btn_request_loan', 'Borrow')),
+        h('div.list', tiers.map(([id, x]) => {
+          const ok = score >= (x.minimumcreditscore || 0) && !active.length;
+          return h('div.item', { class: ok ? '' : 'locked' },
+            h('div', h('div.n', x.label), h('div.s', `${money(x.totalamount)} · ${x.days} ${t('ui_days', 'days')} · ${x.interest}% · ${t('ui_min_score', 'score')} ${x.minimumcreditscore || 0}`)),
+            h('button.btn', { disabled: !ok, onclick: () => confirmDialog(x.label, `${money(x.totalamount)} ${t('ui_for', 'for')} ${x.days} ${t('ui_days', 'days')}, ${x.interest}%`, async () => { await act('REQUEST_LOAN', { tier: Number(id) }); refresh(); }, true) }, t('ui_btn_request', 'Take')));
+        }))));
+  }
+
+  function sharedTab() {
+    const d = D(), c = cfg();
+    const shared = d.shared || [];
+    const mine = shared.filter(s => String(s.ownerIdentifier) === String(d.player?.identifier));
+    return h('div.box', h('h3', `${t('ui_shared_accounts', 'Shared accounts')} ${mine.length}/${c.maxSharedAccounts ?? 3}`,
+        mine.length < (c.maxSharedAccounts ?? 3) ? h('button.btn.go', { onclick: () => textDialog(t('ui_btn_create_shared', 'New shared account'), t('ui_account_name', 'Name'), 40, async name => { await act('CREATE_SHARED', { name }); refresh(); }) }, t('ui_btn_create', 'New')) : null),
+      shared.length ? h('div.list', shared.map(s => h('div.item',
+        h('div', h('div.n', s.name), h('div.s', `${s.iban || ''} · ${String(s.ownerIdentifier) === String(d.player?.identifier) ? t('ui_owner', 'You own it') : t('ui_member', 'Member')}`)),
+        h('div', h('span.num', { style: 'font-size:calc(var(--u)*14);margin-right:calc(var(--u)*12)' }, money(s.balance)),
+          h('button.btn', { onclick: () => { S.sel = { id: s.id, type: 'shared' }; S.tab = 'overview'; render(); } }, t('ui_btn_open', 'Open')))))) : h('div.empty', t('ui_no_shared', 'None yet. A shared account is one balance for several people.')));
+  }
+
+  function membersTab(a) {
+    const d = D();
+    const owner = String(a.ownerIdentifier) === String(d.player?.identifier);
+    const box = h('div.box', h('h3', t('ui_btn_manage_users', 'Members')), h('div.empty', '…'));
+    post('LIST_SHARED_USERS', { accountId: a.id }).then(res => {
+      const users = (res && res.users) || [];
+      const list = users.length ? h('div.list', users.map(u => h('div.item', h('div', h('div.n', u.name || u.identifier), h('div.s', u.identifier || '')),
+        owner ? h('button.btn.bad', { onclick: async () => { await act('REMOVE_USER', { accountId: a.id, identifier: u.identifier }); render(); } }, t('ui_btn_remove', 'Remove')) : null)))
+        : h('div.empty', t('ui_no_members', 'No members yet.'));
+      box.replaceChildren(h('h3', t('ui_btn_manage_users', 'Members'),
+        owner ? h('button.btn.go', { onclick: () => textDialog(t('ui_btn_hire', 'Add member'), t('ui_player_id', 'Their ID'), 60, async id => { await act('HIRE_USER', { accountId: a.id, targetIdentifier: id }); render(); }) }, t('ui_btn_hire', 'Add')) : null), list);
+    }).catch(() => box.replaceChildren(h('h3', t('ui_btn_manage_users', 'Members')), h('div.empty', t('ui_no_data', 'Could not load.'))));
+    return box;
+  }
+
+  // ---------- dialogs ----------
+  function openDialog(fn) { S.dialog = fn; render(); const f = app.querySelector('.dialog input'); if (f) f.focus(); }
+  function closeDialog() { S.dialog = null; render(); }
+  function dialog(title, body, okLabel, onOk, danger) {
+    const err = h('div.err');
+    const ok = h('button.btn', { class: danger ? 'bad' : 'go', onclick: async () => { ok.disabled = true; const r = await onOk(err); ok.disabled = false; if (r !== false) closeDialog(); } }, okLabel);
+    const el = h('div.dialog', h('h2', title), body, err, h('div.foot', h('button.btn', { onclick: closeDialog }, t('ui_btn_cancel', 'Cancel')), ok));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') ok.click(); });
+    return el;
+  }
+  function amountField(maxFn) {
+    const inp = h('input.in.big', { inputmode: 'numeric', placeholder: '0' });
+    inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^0-9]/g, ''); });
+    const chips = h('div.chips', [100, 500, 1000, 5000].map(v => h('button.chip', { onclick: () => { inp.value = String(v); inp.focus(); } }, money(v))),
+      maxFn ? h('button.chip', { onclick: () => { inp.value = String(Math.floor(Number(maxFn(D())) || 0)); inp.focus(); } }, t('ui_all', 'All')) : null);
+    return { inp, el: h('div.field', h('label', t('ui_amount', 'Amount')), inp, chips) };
+  }
+  function amountDialog(name, title, extra, maxFn, allowZero) {
+    openDialog(() => {
+      const f = amountField(maxFn);
+      return dialog(title, f.el, t('ui_btn_confirm', 'Confirm'), async err => {
+        const amount = Number(f.inp.value);
+        if (!allowZero && (!amount || amount <= 0)) { err.textContent = t('ui_enter_amount', 'Enter an amount.'); return false; }
+        const res = await act(name, Object.assign({ amount: amount || 0 }, extra));
+        if (res && res.success === false) { err.textContent = errText(res.error); return false; }
+        refresh();
+      });
+    });
+  }
+  function transferDialog(a) {
+    openDialog(() => {
+      const f = amountField(() => a.balance);
+      const to = h('input.in', { placeholder: cfg().ibanPrefix ? cfg().ibanPrefix + '…' : 'IBAN', maxLength: 64 });
+      const why = h('input.in', { placeholder: t('ui_reason', 'What for'), maxLength: 120 });
+      return dialog(t('ui_btn_transfer', 'Transfer'), h('div', f.el, h('div.field', h('label', t('ui_to_iban', 'To (IBAN)')), to), h('div.field', h('label', t('ui_reason', 'What for')), why)),
+        t('ui_btn_send', 'Send'), async err => {
+          const amount = Number(f.inp.value), iban = to.value.trim();
+          if (!amount || amount <= 0 || !iban) { err.textContent = t('ui_fill_fields', 'Amount and IBAN are needed.'); return false; }
+          const res = await act('TRANSFER', { amount, toIban: iban, reason: why.value.trim(), fromType: a.type, fromId: a.id });
+          if (res && res.success === false) { err.textContent = errText(res.error); return false; }
+          refresh();
+        });
+    });
+  }
+  function newCardDialog(a) {
+    const types = Object.entries(cfg().cardTypes || { default: { label: 'Default card', limit: 5000 } });
+    let pick = types[0][0];
+    openDialog(() => {
+      const chips = h('div.list', types.map(([k, v]) => h('div.item', { style: 'cursor:pointer', class: pick === k ? '' : 'locked', onclick: () => { pick = k; render(); } },
+        h('div', h('div.n', v.label || k), h('div.s', `${t('ui_daily_limit', 'Daily limit')} ${money(v.limit)}`)))));
+      return dialog(t('ui_btn_new_card', 'New card'), h('div', chips, cfg().cardPrice ? h('div.s', { style: 'color:var(--quiet);margin-top:calc(var(--u)*10)' }, `${t('ui_price', 'Price')} ${money(cfg().cardPrice)}`) : null),
+        t('ui_btn_confirm', 'Order card'), async err => {
+          const res = await act('CREATE_CARD', { cardType: pick, accountId: a.id, accountType: a.type });
+          if (!res || res.success === false) { err.textContent = errText(res && res.error); return false; }
+          refresh();
+        });
+    });
+  }
+  function pinDialog(card) {
+    openDialog(() => {
+      const inp = h('input.in.big', { inputmode: 'numeric', maxLength: 4, placeholder: '••••' });
+      inp.addEventListener('input', () => { inp.value = inp.value.replace(/[^0-9]/g, '').slice(0, 4); });
+      return dialog(t('ui_btn_change_pin', 'Change PIN'), h('div', h('div.field', h('label', t('ui_new_pin', 'New PIN, 4 digits')), inp),
+        cfg().pinChangePrice ? h('div.s', { style: 'color:var(--quiet)' }, `${t('ui_price', 'Price')} ${money(cfg().pinChangePrice)}`) : null),
+        t('ui_btn_save', 'Save'), async err => {
+          if (inp.value.length !== 4) { err.textContent = t('ui_pin_four', 'The PIN is 4 digits.'); return false; }
+          const res = await act('CHANGE_PIN', { cardId: card.id, newPin: inp.value });
+          if (res && res.success === false) { err.textContent = errText(res.error); return false; }
+          refresh();
+        });
+    });
+  }
+  function textDialog(title, label, max, onOk) {
+    openDialog(() => {
+      const inp = h('input.in', { maxLength: max });
+      return dialog(title, h('div.field', h('label', label), inp), t('ui_btn_confirm', 'Confirm'), async err => {
+        const v = inp.value.trim();
+        if (!v) { err.textContent = t('ui_fill_fields', 'Fill this in.'); return false; }
+        await onOk(v);
+      });
+    });
+  }
+  function confirmDialog(title, text, onOk, go) {
+    openDialog(() => dialog(title, h('div', { style: 'color:var(--quiet);margin-bottom:calc(var(--u)*10)' }, text), t('ui_btn_confirm', 'Confirm'), async () => { await onOk(); }, !go));
+  }
+
+  // ---------- ATM ----------
+  function atmView() {
+    const A = S.atm, d = D();
+    const say = (s, sub) => [h('div.say', s), sub ? h('div.sub', sub) : null];
+    let body;
+    if (A.step === 'insert') {
+      body = [say(t('ui_atm_insert', 'Insert your card'), t('ui_atm_insert_hint', 'Your bank card goes in the slot.')), h('div.slot'),
+        A.err ? h('div.err', errText(A.err)) : null,
+        h('button.btn.go', { disabled: A.busy, onclick: atmInsert }, t('ui_atm_btn_insert', 'Insert card'))];
+    } else if (A.step === 'select') {
+      body = [say(t('ui_atm_select_card', 'Which card?')),
+        h('div.list', A.cards.map(c => h('div.item', { style: 'cursor:pointer', class: c.status === 'active' ? '' : 'locked', onclick: () => atmUse(c) },
+          h('div', h('div.n', c.label || c.type), h('div.s', '•••• ' + String(c.number || '').slice(-4))), h('span.lab', t('ui_card_status_' + c.status, c.status))))),
+        A.err ? h('div.err', errText(A.err)) : null];
+    } else if (A.step === 'pin') {
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'ok'];
+      body = [say(t('ui_atm_enter_pin', 'Enter your PIN')),
+        h('div.dots', [0, 1, 2, 3].map(i => h('i', { class: i < A.pin.length ? 'on' : '' }))),
+        A.err ? h('div.err', { style: 'text-align:center' }, errText(A.err)) : null,
+        h('div.pad', keys.map(k => h('button.btn', { class: k === 'ok' ? 'go' : '', disabled: A.busy || (k === 'ok' && A.pin.length !== 4), onclick: () => atmKey(k) }, k === 'back' ? '←' : k === 'ok' ? 'OK' : k)))];
+    } else {
+      const card = A.card || {};
+      const acc = accounts().find(x => String(x.id) === String(card.accountId) && x.type === card.accountType);
+      const head = h('div.strip', h('div.seg', h('span.k', card.label || card.type || ''), h('span.v', '•••• ' + String(card.number || '').slice(-4))),
+        acc ? h('div.seg', h('span.k', t('ui_balance', 'Balance')), h('span.v', money(acc.balance))) : null,
+        h('div.seg', h('span.k', t('ui_daily_limit', 'Today')), h('span.v', money((card.dailyLimit || 0) - (card.dailySpent || 0)))));
+      if (!A.act) {
+        body = [head, say(t('ui_atm_choose', 'What would you like to do?')),
+          h('div.grid2', h('button.btn.go', { onclick: () => { A.act = 'withdraw'; A.err = null; render(); } }, t('ui_btn_withdraw', 'Withdraw')),
+            h('button.btn', { onclick: () => { A.act = 'deposit'; A.err = null; render(); } }, t('ui_btn_deposit', 'Deposit'))),
+          h('div.sub', `${t('ui_wallet', 'Cash')} ${money(d.cash)}`)];
+      } else {
+        const amt = h('input.in.big', { inputmode: 'numeric', placeholder: t('ui_atm_other', 'Other amount'), value: A.amount });
+        amt.addEventListener('input', () => { amt.value = amt.value.replace(/[^0-9]/g, ''); A.amount = amt.value; });
+        amt.addEventListener('keydown', e => { if (e.key === 'Enter') atmMove(Number(amt.value)); });
+        const quick = cfg().atmQuickAmounts || [20, 50, 100, 200, 500, 1000];
+        body = [head, say(A.act === 'withdraw' ? t('ui_btn_withdraw', 'Withdraw') : t('ui_btn_deposit', 'Deposit')),
+          h('div.quick', quick.map(v => h('button.btn', { disabled: A.busy, onclick: () => atmMove(v) }, money(v)))),
+          h('div', { style: 'display:flex;gap:calc(var(--u)*8)' }, amt, h('button.btn.go', { disabled: A.busy, style: 'height:calc(var(--u)*52)', onclick: () => atmMove(Number(amt.value)) }, 'OK')),
+          A.err ? h('div.err', errText(A.err)) : null,
+          h('button.btn', { onclick: () => { A.act = null; A.err = null; render(); } }, t('ui_btn_back', 'Back'))];
+      }
+    }
+    return h('div.device.atm', h('div.screen',
+      h('div.top', h('div.brand', h('i.mark'), h('span.t', 'ATM')), closeBtn()),
+      h('div.atmbody', body)));
+  }
+  function atmStart() {
+    const A = S.atm;
+    Object.assign(A, { step: 'insert', cards: [], card: null, pin: '', err: null, busy: false, act: null, amount: '' });
+    // Wasabi seeds the ATM with one card when a found card is used.
+    if (D().atmSeeded && (D().cards || []).length) {
+      const cs = D().cards;
+      A.cards = cs;
+      if (cs.length === 1) { A.card = cs[0]; A.step = 'pin'; } else A.step = 'select';
+    }
+  }
+  async function atmInsert() {
+    const A = S.atm; A.busy = true; A.err = null; render();
+    try {
+      const r = await post('ATM_INSERT_CARD', {});
+      if (!r || !r.success) { A.err = (r && r.error) || 'no_card_item'; return; }
+      A.cards = r.cards || [];
+      if (!A.cards.length) A.err = 'no_cards_for_account';
+      else if (A.cards.length === 1) await atmUse(A.cards[0], true);
+      else A.step = 'select';
+    } finally { A.busy = false; render(); }
+  }
+  async function atmUse(card, inner) {
+    const A = S.atm;
+    if (card.status !== 'active') { A.err = 'card_' + card.status; render(); return; }
+    A.err = null; A.busy = true; if (!inner) render();
+    try {
+      const r = await post('ATM_USE_CARD', { cardId: card.id });
+      if (!r || !r.success) { A.err = (r && r.error) || 'card_unavailable'; return; }
+      A.card = card; A.pin = ''; A.step = 'pin';
+    } finally { A.busy = false; if (!inner) render(); }
+  }
+  async function atmKey(k) {
+    const A = S.atm;
+    if (k === 'back') { A.pin = A.pin.slice(0, -1); render(); return; }
+    if (k !== 'ok') { if (A.pin.length < 4) A.pin += k; A.err = null; render(); if (A.pin.length < 4) return; }
+    if (A.pin.length !== 4) return;
+    A.busy = true; render();
+    try {
+      const r = await post('ATM_PIN', { cardId: A.card.id, pin: A.pin });
+      if (!r || !r.success) { A.err = (r && r.error) || 'pin_incorrect'; A.pin = ''; return; }
+      if (r.card) A.card = r.card;
+      A.step = 'action'; A.act = null;
+    } finally { A.busy = false; render(); }
+  }
+  async function atmMove(amount) {
+    const A = S.atm;
+    if (!amount || amount <= 0) return;
+    const acc = accounts().find(x => String(x.id) === String(A.card.accountId) && x.type === A.card.accountType);
+    if (A.card.accountFrozen === true || isFrozen(acc)) { A.err = 'account_frozen'; render(); return; }
+    A.busy = true; A.err = null; render();
+    try {
+      const r = await act(A.act === 'withdraw' ? 'ATM_WITHDRAW' : 'ATM_DEPOSIT', { cardId: A.card.id, amount });
+      if (!r || !r.success) { A.err = (r && r.error) || 'failed'; return; }
+      await refresh();
+      A.act = null; A.amount = '';
+    } finally { A.busy = false; render(); }
+  }
+
+  // ---------- Admin ----------
+  function adminView() {
+    const M = S.adm;
+    let body;
+    if (M.step === 'search' || M.step === 'accounts') {
+      const q = h('input.in', { placeholder: t('ui_admin_search', 'Citizen ID, name or IBAN'), value: M.query, style: 'flex:1' });
+      q.addEventListener('input', () => { M.query = q.value; });
+      q.addEventListener('keydown', e => { if (e.key === 'Enter') admSearch(); });
+      body = [h('div', { style: 'display:flex;gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*14)' }, q, h('button.btn.go', { disabled: M.busy, onclick: admSearch }, t('ui_btn_search', 'Search'))),
+        M.err ? h('div.err', M.err) : null, M.ok ? h('div.ok', M.ok) : null,
+        M.step === 'accounts' ? h('div.box', h('h3', M.name || ''), M.accounts.length ? h('table', M.accounts.map(x => h('tr',
+          h('td.lab', x.name || typeName(x.type)), h('td', typeName(x.type)), h('td', x.iban || ''), h('td.n', money(x.balance)),
+          h('td', x.frozen ? h('span.lab', { style: 'color:var(--bad)' }, t('ui_admin_account_frozen_badge', 'Frozen')) : ''),
+          h('td', D().permissions?.allowViewTransactions !== false ? h('button.btn', { onclick: () => admTx(x) }, t('ui_transactions', 'Statements')) : null),
+          h('td', x.canFreeze && D().permissions?.allowFreeze !== false ? h('button.btn', { class: x.frozen ? '' : 'bad', onclick: () => admFreeze(x) }, x.frozen ? t('ui_btn_unfreeze', 'Unfreeze') : t('ui_btn_freeze', 'Freeze')) : null)))) : h('div.empty', t('ui_no_data', 'Nothing found.'))) : null];
+    } else {
+      body = [h('div', { style: 'display:flex;justify-content:space-between;margin-bottom:calc(var(--u)*10)' }, h('div.lab', { style: 'font-size:calc(var(--u)*20)' }, (M.acct?.name || '') + ' · ' + (M.acct?.iban || '')),
+        h('button.btn', { onclick: () => { M.step = 'accounts'; M.tx = null; render(); } }, t('ui_btn_back', 'Back'))),
+        h('div.box', M.tx === null ? h('div.empty', '…') : M.tx.length ? M.tx.map(txRow) : h('div.empty', t('ui_no_transactions', 'No transactions.')))];
+    }
+    return h('div.device.terminal', h('div.screen',
+      h('div.top', h('div.brand', h('i.mark'), h('span.t', t('ui_admin_title', 'Bank admin'))), closeBtn()),
+      h('div.adm', { style: 'padding:0 calc(var(--u)*22) calc(var(--u)*22);overflow:auto;flex:1' }, body)));
+  }
+  async function admSearch() {
+    const M = S.adm; const q = M.query.trim(); if (!q) return;
+    M.busy = true; M.err = null; M.ok = null; render();
+    try {
+      const r = await post('ADMIN_SEARCH_ACCOUNTS', { query: q });
+      if (!r || !r.success) { M.err = errText((r && r.error) || 'not_found'); M.accounts = []; M.step = 'search'; return; }
+      M.name = r.name || r.identifier || q; M.accounts = r.accounts || []; M.step = 'accounts';
+    } finally { M.busy = false; render(); }
+  }
+  async function admFreeze(x) {
+    const M = S.adm; M.err = null; M.ok = null;
+    const r = await post(x.frozen ? 'ADMIN_UNFREEZE' : 'ADMIN_FREEZE', { accountId: x.id, accountType: x.type });
+    if (!r || !r.success) { M.err = errText((r && r.error) || 'failed'); render(); return; }
+    M.ok = t(x.frozen ? 'ui_admin_success_unfrozen' : 'ui_admin_success_frozen', x.frozen ? 'Account unfrozen.' : 'Account frozen.');
+    x.frozen = !x.frozen; render();
+  }
+  async function admTx(x) {
+    const M = S.adm; M.acct = x; M.tx = null; M.step = 'tx'; render();
+    const r = await post('ADMIN_VIEW_TRANSACTIONS', { accountId: x.id, accountType: x.type, limit: 100 });
+    M.tx = (r && r.success && r.transactions) || []; if (!(r && r.success)) M.err = errText((r && r.error) || 'failed'); render();
+  }
+
+  // ---------- Receipt ----------
+  function receiptView() {
+    const r = S.receipt;
+    const paper = h('div.rcpt');
+    if (r.version === 1) paper.append(h('pre', r.body));
+    else {
+      const cur = { currency: r.currency, currencyOnRight: r.currencyOnRight };
+      const m = n => { const s = Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); const o = cur.currencyOnRight ? s + ' ' + cur.currency : cur.currency + s; return (n < 0 ? '-' : '+') + o; };
+      paper.append(h('h2', t('ui_receipt', 'Statement')),
+        h('div.meta', `${r.accountLabel} · ${r.accountIban} · ${when(r.generatedAt)} · ${r.reference}`),
+        r.entries.map(e => h('div.row', h('span', e.reason), h('span.a', m(e.amount)))),
+        h('div.tot', h('span', t('ui_net', 'Net')), h('span.num', { style: 'font-size:calc(var(--u)*16)' }, m(r.netAmount))));
+    }
+    paper.append(h('div.foot', h('button.btn', { onclick: close }, t('ui_btn_close', 'Close'))));
+    return h('div.device.paper', h('div.screen', paper));
+  }
+  function validReceipt(x) {
+    if (!x || typeof x !== 'object') return null;
+    if (x.version === 1 && typeof x.body === 'string' && x.body.length) return { version: 1, body: x.body.slice(0, 2048) };
+    if (x.version === 2 && Array.isArray(x.entries) && x.entries.length) {
+      const entries = x.entries.filter(e => e && typeof e.reason === 'string' && typeof e.amount === 'number').slice(0, 8);
+      return { version: 2, accountLabel: String(x.accountLabel || ''), accountIban: String(x.accountIban || ''), generatedAt: Number(x.generatedAt) || 0,
+        reference: String(x.reference || ''), currency: String(x.currency || '$'), currencyOnRight: x.currencyOnRight === true, netAmount: Number(x.netAmount) || 0, entries };
+    }
+    return null;
+  }
+
+  // ---------- open / close ----------
+  function close() {
+    const wasOpen = S.open;
+    S.open = false; S.dialog = null; S.receipt = null; render();
+    if (wasOpen) post('CLOSE_UI', {}).catch(() => {});
+  }
+  function apply(p) {
+    if (!p) return;
+    S.data = Object.assign({}, S.data || {}, p);
+  }
+
+  window.addEventListener('message', e => {
+    const m = e.data || {};
+    const data = m.data;
+    switch (m.action) {
+      case 'SHOW_BANKING': apply(data); S.mode = 'main'; S.receipt = null; S.dialog = null; S.tab = 'overview'; S.open = true; break;
+      case 'SHOW_ATM': apply(data); S.mode = 'atm'; S.receipt = null; S.dialog = null; atmStart(); S.open = true; break;
+      case 'SHOW_ADMIN': apply(data); S.mode = 'admin'; S.receipt = null; S.adm = { step: 'search', query: '', name: null, accounts: [], err: null, ok: null, acct: null, tx: null, busy: false }; S.open = true; break;
+      case 'REFRESH_BANKING': apply(data); if (S.dialog) return; break;
+      case 'SHOW_RECEIPT': { const r = validReceipt(data); if (!r) { close(); return; } S.receipt = r; S.open = true; break; }
+      case 'HIDE_BANKING': S.open = false; S.dialog = null; S.receipt = null; S.tab = 'overview'; break;
+      default: return;
+    }
+    render();
+  });
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !S.open) return;
+    e.preventDefault();
+    if (S.dialog) closeDialog(); else close();
+  }, true);
+
+  // Words come from Wasabi's own locale file, so prices and errors read the same as their notifications.
+  post('GET_LOCALES', {}).then(l => { if (l && typeof l === 'object') S.locale = l.locales || l; }).catch(() => {});
+
+  // ---------- browser preview (not in game) ----------
+  function devPost(name, body) {
+    const ok = { success: true };
+    if (name === 'ATM_INSERT_CARD') return Promise.resolve({ success: true, cards: SAMPLE.cards.filter(c => c.accountType === 'bank') });
+    if (name === 'LIST_SHARED_USERS') return Promise.resolve({ users: [{ identifier: 'ABC12345', name: 'Jordan Lee' }] });
+    if (name === 'ADMIN_SEARCH_ACCOUNTS') return Promise.resolve({ success: true, name: 'Jordan Lee', accounts: SAMPLE.accounts.slice(0, 3).map(x => Object.assign({ canFreeze: true, frozen: false }, x)) });
+    if (name === 'ADMIN_VIEW_TRANSACTIONS') return Promise.resolve({ success: true, transactions: SAMPLE.transactions });
+    if (name === 'ATM_PIN') return Promise.resolve(body.pin === '1234' ? ok : { success: false, error: 'pin_incorrect' });
+    return Promise.resolve(ok);
+  }
+  const now = Math.floor(Date.now() / 1000), day = 86400;
+  const SAMPLE = {
+    player: { firstName: 'Ava', lastName: 'Moreno', identifier: 'DPS1' }, cash: 2480,
+    accounts: [{ id: 'DPS1', type: 'bank', name: 'Ava Moreno', balance: 18342, iban: 'DPS-MORENO' }, { id: 'DPS1', type: 'savings', name: 'Savings', balance: 41200, iban: 'DPS-SAV-MORENO' },
+      { id: 1, type: 'shared', name: 'Del Perro Crew', balance: 6120, iban: 'DPS-SHR-CREW', ownerIdentifier: 'DPS1' }, { id: 'police', type: 'society', name: 'LSPD', balance: 712771, iban: 'DPS-LSPD' }],
+    cards: [{ id: 1, accountId: 'DPS1', accountType: 'bank', number: '4880248074709539', pin: '1234', type: 'default', status: 'active', dailyLimit: 5000, dailySpent: 1200, label: 'Default Card' },
+      { id: 2, accountId: 'DPS1', accountType: 'bank', number: '4532123487659012', pin: '2468', type: 'gold', status: 'active', dailyLimit: 10000, dailySpent: 3400, label: 'Gold Card' },
+      { id: 3, accountId: 'DPS1', accountType: 'bank', number: '6011987654321098', pin: '1357', type: 'express', status: 'blocked', dailyLimit: 50000, dailySpent: 0, label: 'Express Card' }],
+    savings: [{ id: 1, ownerIdentifier: 'DPS1', iban: 'DPS-SAV-MORENO', balance: 41200, totalDeposited: 40000, totalEarned: 1200, lastInterestPaidAt: now - 3600 }],
+    loans: [{ id: 1, tier: 2, totalAmount: 10000, remainingAmount: 7400, dailyPayment: 244, interest: 10, nextPaymentAt: now + 3180, status: 'active' }],
+    credit: { score: 575, tier: 4 },
+    transactions: [['Salary, Pillbox Medical', 4200, 'deposit', 1], ['Transfer to Del Perro Crew', 1500, 'sent', 2], ['Fuel, LTD Grove St', 86, 'sent', 3], ['Rent, Alta Street', 2400, 'sent', 5], ['Sold car, Elegy RH8', 38000, 'deposit', 8], ['ATM withdraw', 200, 'sent', 9]]
+      .map(([reason, amount, type, ago], i) => ({ id: i + 1, accountId: 'DPS-MORENO', accountType: 'bank', reason, amount, type, createdAt: now - ago * day })),
+    shared: [{ id: 1, name: 'Del Perro Crew', ownerIdentifier: 'DPS1', balance: 6120, iban: 'DPS-SHR-CREW' }],
+    permissions: { canDelete: true, canAdmin: true, allowFreeze: true, allowViewTransactions: true },
+    config: { currency: '$', currencyOnRight: false, ibanPrefix: 'DPS-', cardTypes: { default: { limit: 5000, label: 'Default Card' }, gold: { limit: 10000, label: 'Gold Card' }, express: { limit: 50000, label: 'Express Card' } },
+      cardPrice: 1000, pinChangePrice: 100, maxCards: 3, maxSharedAccounts: 3, maxSavingsBalance: 100000, interestRate: 2, interestRatePeriod: 24,
+      loans: { maxCreditScore: 1000, creditScores: { 0: { value: 0, label: 'Very Poor' }, 1: { value: 150, label: 'Poor' }, 3: { value: 250, label: 'Normal' }, 4: { value: 500, label: 'Good' }, 5: { value: 750, label: 'Excellent' }, 6: { value: 1000, label: 'Perfect' } },
+        loans: { 1: { totalamount: 5000, days: 30, interest: 5, minimumcreditscore: 0, label: 'Standard Loan' }, 2: { totalamount: 10000, days: 45, interest: 10, minimumcreditscore: 400, label: 'Premium Loan' }, 3: { totalamount: 20000, days: 60, interest: 15, minimumcreditscore: 600, label: 'Diamond Loan' }, 4: { totalamount: 50000, days: 80, interest: 20, minimumcreditscore: 750, label: 'Platinum Loan' } } },
+      atmQuickAmounts: [20, 50, 100, 200, 500, 1000] },
+  };
+  if (DEV) {
+    document.body.classList.add('dev');
+    const mode = (location.hash || '#main').slice(1);
+    window.postMessage({ action: mode === 'atm' ? 'SHOW_ATM' : mode === 'admin' ? 'SHOW_ADMIN' : 'SHOW_BANKING', data: SAMPLE }, '*');
+  }
+})();
+</script>
+</body>
+</html>
