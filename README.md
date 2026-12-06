@@ -30,6 +30,8 @@ Enhanced server with no errors, and has not been played yet.
 Also here:
 
 - [`overlays/ox_inventory`](overlays/ox_inventory), the DPS item list for ox_inventory.
+- [`overlays/wasabi_banking`](overlays/wasabi_banking), our own bank, ATM and statement screens
+  in the DPS look, over Wasabi's locked banking back end.
 - [`overlays/BigDaddy-PostalMap`](overlays/BigDaddy-PostalMap), our script for the dark postal
   map: Cayo Perico added, and no loop of its own. The map art is not included.
 
