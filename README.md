@@ -23,6 +23,8 @@ resource. **The resources themselves each live in their own repository.**
 | [**dps_comms**](https://github.com/DPS-Enhanced/dps_comms) | Voice chat on the new Enhanced voice system: talking distance, radio, phone calls | Starts clean |
 | [**dps_jobs**](https://github.com/DPS-Enhanced/dps_jobs) | The DPS job list: police, medical, fire and justice, with ranks and pay | Starts clean |
 | [**dps_lib**](https://github.com/DPS-Enhanced/dps_lib) | The DPS look and a few helpers the other resources share | Starts clean |
+| [**dps_housing**](https://github.com/DPS-Enhanced/dps_housing) | Homes made and sold at the front door, by staff or real estate agents. The bank holds unsold homes. Buy alone, or through an agent for less. Our port of ps-housing. | Starts clean |
+| [**dps_studio**](https://github.com/DPS-Enhanced/dps_studio) | Rooms, portals and doors that owners run themselves, and the list of every shell the server streams | Starts clean |
 
 *Tested in game* means it has been played on an Enhanced server. *Starts clean* means it loads on an
 Enhanced server with no errors, and has not been played yet.
