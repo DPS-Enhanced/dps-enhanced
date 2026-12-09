@@ -12,7 +12,7 @@ resource. **The resources themselves each live in their own repository.**
 
 | Resource | What it does | Status |
 |---|---|---|
-| [**dps_inventory**](https://github.com/DPS-Enhanced/dps_inventory) | The inventory: worn gear, backpacks, armour plates, a shop cart, and a status panel that shows your own health and injuries on a body figure | Tested in game |
+| [**dps_inventory**](https://github.com/DPS-Enhanced/dps_inventory) | The inventory: worn gear, backpacks, armour plates, a shop cart, item details on every slot (weight, freshness, serial tag) with an item card, and a status panel that shows your own health and injuries on a body figure | Tested in game |
 | [**dps_spawn**](https://github.com/DPS-Enhanced/dps_spawn) | Loading screen with video or pictures, and a spawn screen with a camera over each spawn point. Called dps_welcome until v0.4.0. | Tested in game |
 | [**dps_medical**](https://github.com/DPS-Enhanced/dps_medical) | Injuries on 15 body parts, bleeding, going down and dying. Crawl while downed. A call to medics when a player goes down. | Tested in game |
 | [**dps_core**](https://github.com/DPS-Enhanced/dps_core) | One set of calls for dispatch, vehicle keys, items, fuel, injuries, reports, department accounts and the HUD, so a resource never names the script underneath | Tested in game |
