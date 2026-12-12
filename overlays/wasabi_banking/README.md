@@ -52,6 +52,49 @@ check this list against their new page after every update.
 
 After a Wasabi update, copy these two again: the update puts their page back.
 
+## Settings: which bosses reach their business account
+
+Wasabi's `config/server/config.lua` lists the jobs and ranks that may open a business account at
+the bank. The list it ships with names five jobs at ranks 3 and 4. Those are not the DPS jobs, and
+in the DPS police job ranks 3 and 4 are junior officers.
+
+Replace `Config.AllowedSocietiesAndRanks` with one line per job that has a boss rank, and only that
+rank. Keep it in step with `dps_jobs/data/jobs.lua`.
+
+```lua
+Config.AllowedSocietiesAndRanks = {
+    -- Law
+    ['police']     = { grades = { 11 } }, -- Chief of Police
+    ['bcso']       = { grades = { 9 } },  -- Sheriff
+    ['sasp']       = { grades = { 9 } },  -- Commissioner
+    ['fib']        = { grades = { 7 } },  -- Director
+    ['doc']        = { grades = { 8 } },  -- Warden
+    ['dfw']        = { grades = { 6 } },  -- Chief Game Warden
+    ['uscg']       = { grades = { 7 } },  -- Captain
+    ['natguard']   = { grades = { 7 } },  -- Colonel
+    -- Medical and fire
+    ['sams']       = { grades = { 6 } },  -- Chief of EMS
+    ['lsmc']       = { grades = { 5 } },  -- Chief of Medicine
+    ['lsfd']       = { grades = { 8 } },  -- Fire Chief
+    ['ambulance']  = { grades = { 4 } },
+    -- Justice
+    ['lawyer']     = { grades = { 1 } },
+    ['da']         = { grades = { 3 } },  -- District Attorney
+    -- Business
+    ['realestate'] = { grades = { 4 } },  -- Manager
+    ['cardealer']  = { grades = { 4 } },
+    ['mechanic']   = { grades = { 4 } },
+    ['taxi']       = { grades = { 4 } },
+}
+```
+
+- A job with no boss rank (judge, tow, bus and the other small jobs) is left out.
+- Money reaches these accounts through `dps_core`'s `AccountAdd`, so this is where a boss sees
+  fines, sale cuts and the rest.
+- Wasabi's file is not kept in this repo. After a Wasabi update, check the list is still there.
+- Set on the test server on 12 December 2026. The bank starts clean. Not yet tried in game by a
+  boss.
+
 ## Preview in a browser
 
 Open `ui/build/index.html` from a local web server. With no game around it shows sample data:
