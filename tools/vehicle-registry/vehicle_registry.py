@@ -25,7 +25,7 @@ import sys
 import tempfile
 
 SECTION = 'DPS add-on vehicles'          # everything under this heading is the add-on section
-LINE = re.compile(r"^\s{4}([A-Za-z0-9_]+)\s*=\s*\{\s*name\s*=.*\},?\s*$")
+LINE = re.compile(r"^\s{4}(?:\[')?([A-Za-z0-9_]+)(?:'\])?\s*=\s*\{\s*name\s*=.*\},?\s*$")
 MODEL_OK = re.compile(r'^[a-z0-9_]{1,40}$')
 MAX_REMOVE_SHARE = 0.25                  # more than this share of add-on lines going at once is treated as a fault
 
@@ -139,8 +139,9 @@ def new_line(model, facts, labels):
     brand = labels.get(facts['make'].upper()) or facts['make']
     kind = TYPES.get(facts['type'], 'automobile')
     category = CLASSES.get(facts['cls'], 'sedans')
+    key = "['%s']" % model if model[0].isdigit() else model
     return "    %s = { name = %s, brand = %s, model = %s, price = 0, category = %s, type = %s, hash = `%s` }," % (
-        model, lua_str(name), lua_str(brand), lua_str(model), lua_str(category), lua_str(kind), model)
+        key, lua_str(name), lua_str(brand), lua_str(model), lua_str(category), lua_str(kind), model)
 
 
 def lua_ok(text):
