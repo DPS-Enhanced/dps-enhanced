@@ -94,6 +94,7 @@ These cost us time, so we list them here.
 
 - [Add a script](docs/add-a-script.md)
 - [Change the look](docs/change-the-look.md)
+- [Vehicle registry](tools/vehicle-registry/README.md): keeps the vehicle list in line with the packs that are running
 
 ## Plans
 
