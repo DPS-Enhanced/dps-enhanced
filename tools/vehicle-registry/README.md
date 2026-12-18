@@ -9,7 +9,7 @@ It runs once, right before the game server starts, and takes under a second.
 
 | Case | What happens |
 |---|---|
-| A running pack adds a vehicle that has a model file and no line yet | A line is added. Name, brand, type and category come from the pack's own data. Price is 0 until you price it, which keeps it out of the dealership. |
+| A running pack adds a vehicle that has a model file and no line yet | A line is added. Name, brand, type and category come from the pack's own data. Price is 0 until you price it, which keeps it out of the dealership. A name that starts with a digit, like `2vd_fdalamo`, is written as `['2vd_fdalamo']` so the file still loads. |
 | An add-on line whose vehicle no running pack has | The line is taken out and parked. |
 | A parked vehicle's pack runs again | Its old line comes back unchanged, price included. |
 | Stock game vehicles, and every line that stays | Left exactly as they are. |
