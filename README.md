@@ -40,6 +40,10 @@ Pictures are from each resource's preview page. Each README has more.
 | [**dps_lib**](https://github.com/DPS-Enhanced/dps_lib) | The DPS look, short sounds, and a few helpers the other resources share | Tested in game |
 | [**dps_housing**](https://github.com/DPS-Enhanced/dps_housing) | Homes and businesses made and sold at the front door, by staff or real estate agents, in a shell or a real building. One "Make a place" flow with numbered steps. Rent, gardens, apartments, and homes for sale on the map. The bank holds unsold places. Buy alone, or through an agent for less. Garage shells as garage insides, with JG Advanced Garages. Our port of ps-housing. | Tested in game |
 | [**dps_studio**](https://github.com/DPS-Enhanced/dps_studio) | Rooms, portals and doors that owners run themselves, the list of every shell the server streams, and a cut-out picture of every vehicle | Tested in game |
+| [**dps_trains**](https://github.com/DPS-Enhanced/dps_trains) | Trains on a timetable: the game's metro on the city line and the AERION bullet train on the big loop, with station stops, boarding and a Transit app on the phone | Tested in game |
+| [**dps_fleet**](https://github.com/DPS-Enhanced/dps_fleet) | A vehicle panel for staff and departments: browse and spawn vehicles, a workshop for colours, liveries, extras and sirens, saved presets, field repair | Tested in game |
+| [**dps_vehiclekeys**](https://github.com/DPS-Enhanced/dps_vehiclekeys) | Vehicle keys where a key is a real item with the plate on it. Lock, hotwire and search for keys. Traffic police cars cannot be stolen. | Tested in game |
+| [**dps_minigames**](https://github.com/DPS-Enhanced/dps_minigames) | Twelve mini games any script can use, in the DPS look: lockpick, hotwire, drill and more | Tested in game |
 
 *Tested in game* means it has been played on an Enhanced server. *Starts clean* means it loads on an
 Enhanced server with no errors, and has not been played yet.
