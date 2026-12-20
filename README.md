@@ -31,15 +31,15 @@ Pictures are from each resource's preview page. Each README has more.
 | [**dps_spawn**](https://github.com/DPS-Enhanced/dps_spawn) | Loading screen with video or pictures, and a spawn screen with a camera over each spawn point. You are held until your spot has a floor, so nobody lands before their room. Called dps_welcome until v0.4.0. | Tested in game |
 | [**dps_medical**](https://github.com/DPS-Enhanced/dps_medical) | Injuries on 15 body parts, bleeding, going down and dying. Crawl while downed. A call to medics when a player goes down. | Tested in game |
 | [**dps_core**](https://github.com/DPS-Enhanced/dps_core) | One set of calls for dispatch, vehicle keys, items, fuel, injuries, reports, department and city accounts and the HUD, so a resource never names the script underneath. Keeps weather and sun out of closed rooms. | Tested in game |
-| [**dps_hud**](https://github.com/DPS-Enhanced/dps_hud) | One HUD owns the screen. Scripts send it plain values through four slots. Empty when the player is fine. | Starts clean |
-| [**dps_chat**](https://github.com/DPS-Enhanced/dps_chat) | A command box and nothing else. No chat feed. `/me`, `/do` and `/try` show over heads. | Starts clean |
+| [**dps_hud**](https://github.com/DPS-Enhanced/dps_hud) | One HUD owns the screen. Scripts send it plain values through four slots. Empty when the player is fine. | Tested in game |
+| [**dps_chat**](https://github.com/DPS-Enhanced/dps_chat) | A command box and nothing else. No chat feed. `/me`, `/do` and `/try` show over heads. | Tested in game |
 | [**dps_police**](https://github.com/DPS-Enhanced/dps_police) | Police for every law enforcement job: duty, cuffs, evidence, impound, and fines paid into the city's account | Starts clean |
 | [**dps_jail**](https://github.com/DPS-Enhanced/dps_jail) | Jail. The server keeps the sentence: a prisoner cannot shorten it, walk out or fake an escape. | Starts clean |
 | [**dps_comms**](https://github.com/DPS-Enhanced/dps_comms) | Voice chat on the new Enhanced voice system: talking distance, radio, phone calls | Starts clean |
 | [**dps_jobs**](https://github.com/DPS-Enhanced/dps_jobs) | The DPS job list: police, medical, fire, justice and real estate, with ranks and pay | Starts clean |
 | [**dps_lib**](https://github.com/DPS-Enhanced/dps_lib) | The DPS look, short sounds, and a few helpers the other resources share | Tested in game |
 | [**dps_housing**](https://github.com/DPS-Enhanced/dps_housing) | Homes and businesses made and sold at the front door, by staff or real estate agents, in a shell or a real building. One "Make a place" flow with numbered steps. Rent, gardens, apartments, and homes for sale on the map. The bank holds unsold places. Buy alone, or through an agent for less. Garage shells as garage insides, with JG Advanced Garages. Our port of ps-housing. | Starts clean |
-| [**dps_studio**](https://github.com/DPS-Enhanced/dps_studio) | Rooms, portals and doors that owners run themselves, the list of every shell the server streams, and a cut-out picture of every vehicle | Starts clean |
+| [**dps_studio**](https://github.com/DPS-Enhanced/dps_studio) | Rooms, portals and doors that owners run themselves, the list of every shell the server streams, and a cut-out picture of every vehicle | Tested in game |
 
 *Tested in game* means it has been played on an Enhanced server. *Starts clean* means it loads on an
 Enhanced server with no errors, and has not been played yet.
