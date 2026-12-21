@@ -44,6 +44,7 @@ Pictures are from each resource's preview page. Each README has more.
 | [**dps_fleet**](https://github.com/DPS-Enhanced/dps_fleet) | A vehicle panel for staff and departments: browse and spawn vehicles, a workshop for colours, liveries, extras and sirens, saved presets, field repair | Tested in game |
 | [**dps_vehiclekeys**](https://github.com/DPS-Enhanced/dps_vehiclekeys) | Vehicle keys where a key is a real item with the plate on it. Lock, hotwire and search for keys. Traffic police cars cannot be stolen. | Tested in game |
 | [**dps_minigames**](https://github.com/DPS-Enhanced/dps_minigames) | Twelve mini games any script can use, in the DPS look: lockpick, hotwire, drill and more | Tested in game |
+| [**dps_doorlock**](https://github.com/DPS-Enhanced/dps_doorlock) | The door lock: a door can ask for a job and grade, a character, an item or a passcode. Built on ox_doorlock, and answers to its name. | Starts clean |
 
 *Tested in game* means it has been played on an Enhanced server. *Starts clean* means it loads on an
 Enhanced server with no errors, and has not been played yet.
