@@ -58,6 +58,8 @@ Also here:
 - [`overlays/ox_inventory`](overlays/ox_inventory), the DPS item list for ox_inventory.
 - [`overlays/wasabi_banking`](overlays/wasabi_banking), our own bank, ATM and statement screens
   in the DPS look, over Wasabi's locked banking back end.
+- [`overlays/pack-fixes`](overlays/pack-fixes), small fixes in map, vehicle and sound packs, and the
+  admin menu line that dps_police 0.8.0 needs.
 - [`overlays/BigDaddy-PostalMap`](overlays/BigDaddy-PostalMap), our script for the dark postal
   map: Cayo Perico added, and no loop of its own. The map art is not included.
 
