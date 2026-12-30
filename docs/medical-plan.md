@@ -312,6 +312,12 @@ The paramedic bag already exists: 20 slots, medical items only.
 
 ## Stage 5: the ambulance job and the hospital
 
+**State, 30 Dec 2026:** built in `dps_medical` v0.8.0, not yet tried in game. In: the abilities table,
+check, triage tags, stabilise, carrying, the ward with eight beds, treatment, check in, bills, duty,
+supplies, a locker, respawn in a bed. The hospital is the one on Davis Avenue. Not in yet: vehicles by
+rank, the stretcher, the emergency room's beds, the tags on the medical board. When no doctor is on
+duty the hospital treats by itself, at the desk and for patients who are brought in.
+
 **Moved up.** A call for help is little use if the medic who answers cannot treat anyone. This
 comes straight after the downed flow. See "The order from here".
 
